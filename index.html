@@ -1,0 +1,3562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verdant — Habits, Tasks & Monthly Finance</title>
+
+  <!-- Browser Tab Favicon (Royal Green & Warm Gold Crown) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B3D2E'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='%23C9A227' stroke-width='2.5' stroke-opacity='0.65'/%3E%3Cpath d='M16 44h32l4-20-11 8-9-14-9 14-11-8 4 20zm2 4h28v3H18v-3z' fill='%23DFB93B'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF & AutoTable for PDF Dashboard Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Firebase Compat SDKs for Real-Time Cloud Sync (Realtime Database + Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Tailwind Custom Configuration for Royal Green Palette -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            royal: {
+              950: '#07291F',
+              900: '#0B3D2E',
+              800: '#0F4C3A',
+              700: '#16694E',
+              600: '#1F8A65',
+              500: '#27A378',
+              100: '#E6F2EC',
+              50: '#F4F7F5',
+            },
+            gold: {
+              500: '#C9A227',
+              400: '#DFB93B',
+              100: '#FBF5DF',
+            },
+            ink: {
+              900: '#10241D',
+              600: '#466156',
+              400: '#7D968B',
+            },
+            borderSoft: '#E0EAE4',
+          },
+          boxShadow: {
+            card: '0 2px 12px -2px rgba(11, 61, 46, 0.06), 0 1px 4px -1px rgba(11, 61, 46, 0.04)',
+            soft: '0 10px 25px -5px rgba(11, 61, 46, 0.12)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F4F7F5;
+      color: #10241D;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F4F7F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C5D6CC;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #16694E;
+    }
+
+    /* Smooth view fade-in */
+    .view-section {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Strikethrough animation for completed tasks */
+    .task-done-text {
+      text-decoration: line-through;
+      color: #7D968B;
+      transition: color 0.2s ease;
+    }
+
+    /* Custom checkbox styling */
+    .royal-checkbox {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #B7CCC0;
+      border-radius: 6px;
+      background-color: #FFFFFF;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+    .royal-checkbox:checked {
+      background-color: #0F4C3A;
+      border-color: #0F4C3A;
+    }
+    .royal-checkbox:checked::after {
+      content: '\f00c';
+      font-family: 'Font Awesome 6 Free';
+      font-weight: 900;
+      color: #FFFFFF;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- ==================== MOBILE SIDEBAR BACKDROP ==================== -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"
+       class="fixed inset-0 bg-royal-950/50 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+
+  <!-- ==================== LEFT SIDEBAR ==================== -->
+  <aside id="sidebar"
+         class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-royal-900 text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shadow-xl lg:shadow-none shrink-0">
+    <div>
+      <!-- Brand Header -->
+      <div class="px-6 py-6 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-royal-600 to-royal-800 border border-gold-500/40 flex items-center justify-center shadow-md">
+            <i class="fa-solid fa-crown text-gold-400 text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight leading-none text-white">Verdant</h1>
+            <p class="text-[11px] text-emerald-200/75 font-medium mt-1 tracking-wide uppercase">Royal Life OS</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-emerald-200 hover:text-white p-1.5 rounded-lg" aria-label="Close sidebar">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="px-4 py-6 space-y-1.5" aria-label="Main Navigation">
+        <button onclick="switchView('dashboard')" data-nav="dashboard"
+                class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <button onclick="switchView('habits')" data-nav="habits"
+                class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <i class="fa-solid fa-fire-flame-curved w-5 text-center"></i>
+          <span>Daily Habits</span>
+        </button>
+
+        <button onclick="switchView('tasks')" data-nav="tasks"
+                class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <i class="fa-solid fa-list-check w-5 text-center"></i>
+          <span>Daily Tasks</span>
+        </button>
+
+        <button onclick="switchView('finance')" data-nav="finance"
+                class="nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <i class="fa-solid fa-wallet w-5 text-center"></i>
+          <span>Monthly Finance</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-white/10 space-y-3">
+      <div class="bg-royal-800/80 rounded-xl p-3.5 border border-white/10">
+        <div class="flex items-center justify-between text-xs text-emerald-100/80 mb-1.5">
+          <span>Today's Momentum</span>
+          <span id="sidebar-momentum-pct" class="font-bold text-gold-400">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-royal-950 rounded-full overflow-hidden">
+          <div id="sidebar-momentum-bar" class="h-full bg-gradient-to-r from-gold-500 to-gold-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Real-Time Cloud Sync Button -->
+      <button onclick="openCloudSyncModal()"
+              class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-royal-800/90 hover:bg-royal-700 border border-gold-500/35 transition-colors text-left"
+              title="Configure real-time sync between laptop and phone">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-200/40 shrink-0"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white leading-tight truncate">Cloud Sync</p>
+            <p id="cloud-status-label" class="text-[10px] text-emerald-200/75 truncate">Local only</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-cloud text-gold-400 text-xs shrink-0"></i>
+      </button>
+
+      <!-- Data & Backup Controls -->
+      <div class="pt-0.5 space-y-1.5">
+        <p class="px-1 text-[10px] font-bold uppercase tracking-wider text-emerald-200/60">Data &amp; Backup</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportBackup()"
+                  class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-royal-800 hover:bg-royal-700 text-emerald-100 border border-gold-500/30 transition-colors"
+                  title="Download a JSON backup of all your data">
+            <i class="fa-solid fa-download text-gold-400 text-[11px]"></i>
+            <span>Export</span>
+          </button>
+          <button onclick="triggerImportBackup()"
+                  class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-royal-800 hover:bg-royal-700 text-emerald-100 border border-white/15 transition-colors"
+                  title="Restore data from a JSON backup file">
+            <i class="fa-solid fa-upload text-emerald-300 text-[11px]"></i>
+            <span>Import</span>
+          </button>
+        </div>
+        <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="handleImportFileSelect(event)" />
+      </div>
+
+      <button onclick="openResetModal()"
+              class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-emerald-200/70 hover:text-white hover:bg-white/10 transition-colors">
+        <i class="fa-solid fa-rotate-left"></i>
+        <span>Reset Starter Data</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-borderSoft px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMobileSidebar(true)"
+                class="lg:hidden p-2.5 rounded-xl bg-royal-50 text-royal-900 hover:bg-royal-100 transition-colors"
+                aria-label="Open menu">
+          <i class="fa-solid fa-bars text-base"></i>
+        </button>
+        <div>
+          <h2 id="header-title" class="text-xl sm:text-2xl font-bold text-ink-900 tracking-tight">Dashboard</h2>
+          <p id="header-date" class="text-xs sm:text-sm text-ink-600 font-medium"></p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button onclick="openHabitModal()"
+                class="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
+          <i class="fa-solid fa-plus text-royal-700"></i>
+          <span class="hidden sm:inline">Habit</span>
+        </button>
+        <button onclick="openTaskModal()"
+                class="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
+          <i class="fa-solid fa-plus text-royal-700"></i>
+          <span class="hidden sm:inline">Task</span>
+        </button>
+        <button onclick="openTransactionModal()"
+                class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+          <i class="fa-solid fa-plus"></i>
+          <span>Transaction</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Canvas -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ============================================================
+           VIEW 1: DASHBOARD (OVERVIEW)
+      ============================================================ -->
+      <section id="view-dashboard" class="view-section space-y-6">
+        <!-- Dashboard Period & PDF Export Bar -->
+        <div class="bg-white rounded-2xl px-5 py-3.5 border border-borderSoft shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-royal-100 text-royal-800 flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-gauge-high text-sm"></i>
+            </span>
+            <div>
+              <p class="text-sm font-bold text-ink-900">Executive Overview</p>
+              <p class="text-xs text-ink-600">Customize your habit trend or export a complete PDF report for any period.</p>
+            </div>
+          </div>
+          <button onclick="openPdfExportModal()"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-xs sm:text-sm font-semibold shadow-sm border border-gold-500/40 transition-all shrink-0">
+            <i class="fa-solid fa-file-pdf text-gold-400"></i>
+            <span>Export Period PDF</span>
+          </button>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+          <!-- KPI 1: Today's Habit Progress -->
+          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Today's Habits</span>
+              <div class="w-9 h-9 rounded-xl bg-royal-100 text-royal-800 flex items-center justify-center">
+                <i class="fa-solid fa-fire text-sm"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="flex items-baseline gap-2">
+                <span id="kpi-habit-pct" class="text-3xl font-extrabold text-ink-900">0%</span>
+                <span id="kpi-habit-sub" class="text-xs font-medium text-ink-600">0 of 0 done</span>
+              </div>
+              <div class="w-full h-2 bg-royal-50 rounded-full mt-3 overflow-hidden">
+                <div id="kpi-habit-bar" class="h-full bg-royal-700 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 2: Tasks Completed -->
+          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Tasks Completed</span>
+              <div class="w-9 h-9 rounded-xl bg-gold-100 text-gold-500 flex items-center justify-center">
+                <i class="fa-solid fa-check-double text-sm"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="flex items-baseline gap-2">
+                <span id="kpi-task-count" class="text-3xl font-extrabold text-ink-900">0 / 0</span>
+                <span id="kpi-task-pending" class="text-xs font-medium text-ink-600">0 pending</span>
+              </div>
+              <div class="w-full h-2 bg-royal-50 rounded-full mt-3 overflow-hidden">
+                <div id="kpi-task-bar" class="h-full bg-gold-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 3: Monthly Budget Remaining -->
+          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Budget Remaining</span>
+              <div class="w-9 h-9 rounded-xl bg-royal-100 text-royal-800 flex items-center justify-center">
+                <i class="fa-solid fa-scale-balanced text-sm"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="text-3xl font-extrabold text-ink-900" id="kpi-budget-rem">0 MAD</div>
+              <p id="kpi-budget-sub" class="text-xs font-medium text-ink-600 mt-1.5">of 0 MAD budgeted</p>
+            </div>
+          </div>
+
+          <!-- KPI 4: Net Monthly Balance / Savings -->
+          <div class="bg-gradient-to-br from-royal-900 to-royal-800 rounded-2xl p-5 text-white shadow-card flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-200/90">Net Monthly Balance</span>
+              <div class="w-9 h-9 rounded-xl bg-white/10 text-gold-400 flex items-center justify-center">
+                <i class="fa-solid fa-piggy-bank text-sm"></i>
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="text-3xl font-extrabold text-white" id="kpi-net-balance">0 MAD</div>
+              <p id="kpi-savings-rate" class="text-xs font-medium text-gold-400 mt-1.5">0% savings rate</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Interactive Habit Completion Trend -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 id="dash-habit-chart-title" class="text-base font-bold text-ink-900">Habit Consistency Trend</h3>
+                <p id="dash-habit-chart-subtitle" class="text-xs text-ink-600">Daily completion percentage</p>
+              </div>
+
+              <!-- Chart Type Toggle (Line / Bar) -->
+              <div class="inline-flex bg-royal-50 p-1 rounded-xl border border-borderSoft self-start shrink-0">
+                <button onclick="setDashHabitChartType('line')" data-chart-type="line"
+                        class="dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                        title="Line Chart">
+                  <i class="fa-solid fa-chart-line mr-1"></i>Line
+                </button>
+                <button onclick="setDashHabitChartType('bar')" data-chart-type="bar"
+                        class="dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all"
+                        title="Bar Chart">
+                  <i class="fa-solid fa-chart-column mr-1"></i>Bar
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Manipulation Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-3 border-b border-borderSoft">
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Range Selector -->
+                <select id="dash-habit-range" onchange="setDashHabitRange(this.value)"
+                        class="px-3 py-1.5 rounded-xl bg-royal-50 border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-royal-600">
+                  <option value="week">Week (7 Days)</option>
+                  <option value="14d">14 Days</option>
+                  <option value="month">Full Month</option>
+                </select>
+
+                <!-- Habit Filter -->
+                <select id="dash-habit-filter" onchange="setDashHabitFilter(this.value)"
+                        class="px-3 py-1.5 rounded-xl bg-royal-50 border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-royal-600 max-w-[180px]">
+                  <option value="all">All Habits</option>
+                </select>
+              </div>
+
+              <!-- Period Navigation -->
+              <div class="flex items-center gap-1.5">
+                <button onclick="shiftDashHabitPeriod(-1)"
+                        class="w-7 h-7 rounded-lg bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                        title="Previous period" aria-label="Previous period">
+                  <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                </button>
+                <span id="dash-habit-period-badge"
+                      class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-royal-100 text-royal-900 min-w-[110px] text-center">
+                  This Week
+                </span>
+                <button onclick="shiftDashHabitPeriod(1)"
+                        class="w-7 h-7 rounded-lg bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                        title="Next period" aria-label="Next period">
+                  <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+                <button id="dash-habit-today-btn" onclick="resetDashHabitPeriod()"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gold-100 text-ink-900 border border-gold-500/40 hover:bg-gold-400/30 transition-colors">
+                  Today
+                </button>
+              </div>
+            </div>
+
+            <div class="relative h-64 w-full">
+              <canvas id="chart-habit-trend"></canvas>
+            </div>
+          </div>
+
+          <!-- Monthly Spending by Category -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-ink-900">Monthly Spending</h3>
+                <p class="text-xs text-ink-600" id="dash-spending-month-label">Breakdown by category</p>
+              </div>
+              <button onclick="switchView('finance')" class="text-xs font-semibold text-royal-700 hover:text-royal-900">
+                View Plan <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+            <div class="relative h-64 w-full flex items-center justify-center">
+              <canvas id="chart-spending-doughnut"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick-Action Panels -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Today's Habits Quick Toggle -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-ink-900">Today's Habits</h3>
+                <p class="text-xs text-ink-600">One-click check-off for today</p>
+              </div>
+              <button onclick="switchView('habits')" class="text-xs font-semibold text-royal-700 hover:text-royal-900">
+                Full Grid <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+            <div id="dash-habits-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Priority Tasks Quick Toggle -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-ink-900">Daily Tasks</h3>
+                <p id="dash-tasks-subtitle" class="text-xs text-ink-600">Tasks for today &amp; unfinished carry-over</p>
+              </div>
+              <button onclick="switchView('tasks')" class="text-xs font-semibold text-royal-700 hover:text-royal-900">
+                All Tasks <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+            <!-- Compact Day Switcher for Dashboard Tasks -->
+            <div class="flex items-center justify-between gap-2 mb-3.5 pb-3 border-b border-borderSoft">
+              <div class="flex items-center gap-1.5">
+                <button onclick="shiftDashTaskDate(-1)"
+                        class="w-7 h-7 rounded-lg bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                        title="Previous day" aria-label="Previous day">
+                  <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                </button>
+                <span id="dash-tasks-date-label" class="text-xs font-bold text-ink-900 px-2 min-w-[115px] text-center">Today</span>
+                <button onclick="shiftDashTaskDate(1)"
+                        class="w-7 h-7 rounded-lg bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                        title="Next day" aria-label="Next day">
+                  <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+              </div>
+              <button id="dash-tasks-today-btn" onclick="resetDashTaskDate()"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-gold-100 text-ink-900 border border-gold-500/40 hover:bg-gold-400/30 transition-colors">
+                Today
+              </button>
+            </div>
+            <div id="dash-tasks-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           VIEW 2: DAILY HABITS TRACKER
+      ============================================================ -->
+      <section id="view-habits" class="view-section hidden space-y-6">
+        <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 id="habits-view-heading" class="text-lg font-bold text-ink-900">Weekly Habit Matrix</h3>
+              <p id="habits-view-subtitle" class="text-sm text-ink-600">Track your consistency across weeks and months to build golden streaks.</p>
+            </div>
+            <button onclick="openHabitModal()"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-sm font-semibold shadow-sm transition-all shrink-0">
+              <i class="fa-solid fa-plus"></i>
+              <span>Add New Habit</span>
+            </button>
+          </div>
+
+          <!-- View Mode & Period Navigation Bar -->
+          <div class="pt-3 border-t border-borderSoft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Week / Month Toggle -->
+            <div class="inline-flex bg-royal-50 p-1 rounded-xl border border-borderSoft self-start">
+              <button onclick="setHabitViewMode('week')" data-habit-mode="week"
+                      class="habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                <i class="fa-solid fa-calendar-week mr-1.5"></i>Week
+              </button>
+              <button onclick="setHabitViewMode('month')" data-habit-mode="month"
+                      class="habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">
+                <i class="fa-solid fa-calendar-days mr-1.5"></i>Month
+              </button>
+            </div>
+
+            <!-- Previous / Period Label / Today / Next -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="shiftHabitPeriod(-1)"
+                      class="w-9 h-9 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                      aria-label="Previous period" title="Previous">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+
+              <span id="habits-period-label"
+                    class="px-3.5 py-2 rounded-xl bg-royal-50/70 border border-borderSoft text-xs sm:text-sm font-bold text-ink-900 min-w-[175px] text-center">
+                This Week
+              </span>
+
+              <button onclick="shiftHabitPeriod(1)"
+                      class="w-9 h-9 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                      aria-label="Next period" title="Next">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
+
+              <button id="habits-today-btn" onclick="resetHabitPeriodToToday()"
+                      class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-gold-500/40 bg-gold-100 text-ink-900 hover:bg-gold-400/30 transition-colors">
+                Today
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Habit Matrix Card -->
+        <div class="bg-white rounded-2xl border border-borderSoft shadow-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table id="habits-matrix-table" class="w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr id="habits-table-head-row" class="bg-royal-50/80 border-b border-borderSoft text-xs font-bold uppercase tracking-wider text-ink-600"></tr>
+              </thead>
+              <tbody id="habits-table-body" class="divide-y divide-borderSoft text-sm"></tbody>
+            </table>
+          </div>
+          <div id="habits-empty-state" class="hidden p-10 text-center text-ink-600">
+            <i class="fa-solid fa-seedling text-3xl text-royal-600 mb-3"></i>
+            <p class="font-semibold text-ink-900">No habits tracked yet</p>
+            <p class="text-xs mt-1">Create your first daily habit to start building momentum.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           VIEW 3: DAILY TASKS MANAGER
+      ============================================================ -->
+      <section id="view-tasks" class="view-section hidden space-y-6">
+        <!-- Calendar Header & Week Strip (Matching Daily Habits Style) -->
+        <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-lg font-bold text-ink-900">Daily Tasks Calendar</h3>
+              <p id="tasks-view-subtitle" class="text-sm text-ink-600">Showing tasks for the selected day plus any unfinished carry-over tasks.</p>
+            </div>
+            <button onclick="openTaskModal()"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-sm font-semibold shadow-sm transition-all shrink-0">
+              <i class="fa-solid fa-plus"></i>
+              <span>Add New Task</span>
+            </button>
+          </div>
+
+          <!-- Week Navigation Bar -->
+          <div class="pt-3 border-t border-borderSoft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="shiftTaskWeek(-1)"
+                      class="w-9 h-9 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                      aria-label="Previous week" title="Previous week">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+              <span id="tasks-period-label"
+                    class="px-3.5 py-2 rounded-xl bg-royal-50/70 border border-borderSoft text-xs sm:text-sm font-bold text-ink-900 min-w-[175px] text-center">
+                This Week
+              </span>
+              <button onclick="shiftTaskWeek(1)"
+                      class="w-9 h-9 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                      aria-label="Next week" title="Next week">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
+              <button id="tasks-today-btn" onclick="resetTaskDateToToday()"
+                      class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-gold-500/40 bg-gold-100 text-ink-900 hover:bg-gold-400/30 transition-colors">
+                Today
+              </button>
+            </div>
+
+            <!-- Status & Priority Filters -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex bg-royal-50 p-1 rounded-xl border border-borderSoft">
+                <button onclick="setTaskStatusFilter('all')" data-task-status="all"
+                        class="task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">All</button>
+                <button onclick="setTaskStatusFilter('pending')" data-task-status="pending"
+                        class="task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Pending</button>
+                <button onclick="setTaskStatusFilter('completed')" data-task-status="completed"
+                        class="task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Completed</button>
+              </div>
+
+              <select id="task-priority-filter" onchange="renderTasksView()"
+                      class="px-3 py-2 rounded-xl bg-white border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-royal-600">
+                <option value="all">All Priorities</option>
+                <option value="High">High Priority</option>
+                <option value="Medium">Medium Priority</option>
+                <option value="Low">Low Priority</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Interactive 7-Day Calendar Strip -->
+          <div id="tasks-calendar-strip" class="grid grid-cols-7 gap-1.5 sm:gap-2.5 pt-1"></div>
+        </div>
+
+        <!-- Tasks List -->
+        <div class="bg-white rounded-2xl border border-borderSoft shadow-card overflow-hidden">
+          <div id="tasks-list-container" class="divide-y divide-borderSoft"></div>
+          <div id="tasks-empty-state" class="hidden p-10 text-center text-ink-600">
+            <i class="fa-solid fa-clipboard-check text-3xl text-royal-600 mb-3"></i>
+            <p class="font-semibold text-ink-900">No tasks for this day</p>
+            <p class="text-xs mt-1">Add a new task or pick another day from the calendar above.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           VIEW 4: MONTHLY FINANCE PLANNER & TRACKER
+      ============================================================ -->
+      <section id="view-finance" class="view-section hidden space-y-6">
+        <!-- Month Selector & Actions Bar -->
+        <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-royal-100 text-royal-800 flex items-center justify-center">
+              <i class="fa-solid fa-calendar-days"></i>
+            </div>
+            <div>
+              <label for="finance-month-picker" class="block text-xs font-semibold uppercase tracking-wider text-ink-600">Planning Month</label>
+              <input type="month" id="finance-month-picker" onchange="onMonthChange(this.value)"
+                     class="mt-0.5 text-sm font-bold text-ink-900 bg-transparent focus:outline-none cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="openCategoryModal()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
+              <i class="fa-solid fa-folder-plus text-royal-700"></i>
+              <span>Add Category</span>
+            </button>
+            <button onclick="openTransactionModal()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+              <i class="fa-solid fa-plus"></i>
+              <span>Log Transaction</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Financial KPI Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Total Income (Editable) -->
+          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Monthly Income</span>
+              <button onclick="openIncomeModal()" class="text-xs font-semibold text-royal-700 hover:text-royal-900" title="Edit Planned Income">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </button>
+            </div>
+            <div id="fin-kpi-income" class="text-2xl font-extrabold text-ink-900 mt-3">0 MAD</div>
+            <p id="fin-kpi-income-sub" class="text-xs text-ink-600 mt-1">Planned + logged income</p>
+          </div>
+
+          <!-- Total Budgeted -->
+          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card">
+            <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Total Budgeted</span>
+            <div id="fin-kpi-budgeted" class="text-2xl font-extrabold text-ink-900 mt-3">0 MAD</div>
+            <p id="fin-kpi-unallocated" class="text-xs text-ink-600 mt-1">0 MAD unallocated</p>
+          </div>
+
+          <!-- Total Spent -->
+          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card">
+            <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Total Spent</span>
+            <div id="fin-kpi-spent" class="text-2xl font-extrabold text-ink-900 mt-3">0 MAD</div>
+            <p id="fin-kpi-spent-pct" class="text-xs text-ink-600 mt-1">0% of budget used</p>
+          </div>
+
+          <!-- Remaining Balance & Savings Rate -->
+          <div class="bg-gradient-to-br from-royal-900 to-royal-800 rounded-2xl p-5 text-white shadow-card">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-200/90">Remaining Balance</span>
+            <div id="fin-kpi-balance" class="text-2xl font-extrabold text-white mt-3">0 MAD</div>
+            <p id="fin-kpi-savings" class="text-xs font-semibold text-gold-400 mt-1">0% Savings Rate</p>
+          </div>
+        </div>
+
+        <!-- Budget Plan & Chart Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Category Budgets List -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
+            <div class="flex items-center justify-between mb-5">
+              <div>
+                <h3 class="text-base font-bold text-ink-900">Budget Allocations</h3>
+                <p class="text-xs text-ink-600">Planned budget vs. actual spending per category</p>
+              </div>
+              <span class="text-xs text-ink-400">Click limit to edit</span>
+            </div>
+            <div id="budget-categories-list" class="space-y-4"></div>
+          </div>
+
+          <!-- Planned vs Actual Bar Chart -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-ink-900">Planned vs. Actual</h3>
+              <p class="text-xs text-ink-600">Visual comparison across categories</p>
+            </div>
+            <div class="relative flex-1 min-h-[280px] w-full">
+              <canvas id="chart-budget-vs-actual"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transactions Log -->
+        <div class="bg-white rounded-2xl border border-borderSoft shadow-card overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-borderSoft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-ink-900">Transactions Log</h3>
+              <p class="text-xs text-ink-600">All income and expenses for the selected month</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="tx-filter-type" onchange="renderFinanceView()"
+                      class="px-3 py-2 rounded-xl bg-royal-50 border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none">
+                <option value="all">All Types</option>
+                <option value="expense">Expenses</option>
+                <option value="income">Income</option>
+              </select>
+              <select id="tx-filter-category" onchange="renderFinanceView()"
+                      class="px-3 py-2 rounded-xl bg-royal-50 border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr class="bg-royal-50/70 border-b border-borderSoft text-xs font-bold uppercase tracking-wider text-ink-600">
+                  <th class="py-3.5 px-5">Date</th>
+                  <th class="py-3.5 px-5">Description</th>
+                  <th class="py-3.5 px-5">Category</th>
+                  <th class="py-3.5 px-5 text-right">Amount</th>
+                  <th class="py-3.5 px-5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-table-body" class="divide-y divide-borderSoft text-sm"></tbody>
+            </table>
+          </div>
+          <div id="tx-empty-state" class="hidden p-10 text-center text-ink-600">
+            <i class="fa-solid fa-receipt text-3xl text-royal-600 mb-3"></i>
+            <p class="font-semibold text-ink-900">No transactions found</p>
+            <p class="text-xs mt-1">Log an expense or income to start tracking this month.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal: Add Habit -->
+  <div id="modal-habit" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-bold text-ink-900">New Daily Habit</h3>
+        <button onclick="closeModal('modal-habit')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleAddHabit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Habit Name</label>
+          <input type="text" id="habit-name-input" required placeholder="e.g., Morning Meditation (15m)"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Category</label>
+            <select id="habit-category-input" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm bg-white focus:outline-none focus:ring-2 focus:ring-royal-600">
+              <option value="Health">Health</option>
+              <option value="Mindfulness">Mindfulness</option>
+              <option value="Productivity">Productivity</option>
+              <option value="Fitness">Fitness</option>
+              <option value="Learning">Learning</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Emoji Icon</label>
+            <input type="text" id="habit-emoji-input" value="🌿" maxlength="4"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm text-center focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-habit')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Task -->
+  <div id="modal-task" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-bold text-ink-900">New Daily Task</h3>
+        <button onclick="closeModal('modal-task')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleAddTask(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Task Title</label>
+          <input type="text" id="task-title-input" required placeholder="e.g., Review monthly investment allocation"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Category</label>
+            <input type="text" id="task-category-input" value="Work" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Priority</label>
+            <select id="task-priority-input" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm bg-white focus:outline-none focus:ring-2 focus:ring-royal-600">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Due Date</label>
+          <input type="date" id="task-date-input" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-task')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Transaction -->
+  <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-bold text-ink-900">Log Transaction</h3>
+        <button onclick="closeModal('modal-transaction')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleAddTransaction(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 bg-royal-50 rounded-xl border border-borderSoft">
+          <button type="button" id="tx-type-expense" onclick="setTxModalType('expense')"
+                  class="py-2 rounded-lg text-xs font-bold transition-all bg-royal-800 text-white">Expense</button>
+          <button type="button" id="tx-type-income" onclick="setTxModalType('income')"
+                  class="py-2 rounded-lg text-xs font-bold transition-all text-ink-600">Income</button>
+        </div>
+        <input type="hidden" id="tx-type-input" value="expense" />
+
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Description</label>
+          <input type="text" id="tx-desc-input" required placeholder="e.g., Organic Groceries"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Amount (MAD)</label>
+            <input type="number" id="tx-amount-input" required min="0.01" step="0.01" placeholder="0.00"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Date</label>
+            <input type="date" id="tx-date-input" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+        </div>
+
+        <div id="tx-category-wrapper">
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Budget Category</label>
+          <select id="tx-category-input" class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm bg-white focus:outline-none focus:ring-2 focus:ring-royal-600"></select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-transaction')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Budget Category -->
+  <div id="modal-category" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modal-category-title" class="text-lg font-bold text-ink-900">Add Budget Category</h3>
+        <button onclick="closeModal('modal-category')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleSaveCategory(event)" class="space-y-4">
+        <input type="hidden" id="cat-edit-id" value="" />
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Category Name</label>
+          <input type="text" id="cat-name-input" required placeholder="e.g., Health & Fitness"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Monthly Budget Limit (MAD)</label>
+            <input type="number" id="cat-limit-input" required min="1" step="1" placeholder="1000"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink-600 mb-1.5">Color</label>
+            <input type="color" id="cat-color-input" value="#16694E"
+                   class="w-full h-[42px] p-1 rounded-xl border border-borderSoft bg-white cursor-pointer" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-category')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Monthly Income -->
+  <div id="modal-income" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-soft border border-borderSoft">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-bold text-ink-900">Planned Monthly Income</h3>
+        <button onclick="closeModal('modal-income')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="handleSaveIncome(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Base Monthly Income (MAD)</label>
+          <input type="number" id="income-base-input" required min="0" step="50"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-income')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Reset Data -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-soft border border-borderSoft text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+      </div>
+      <h3 class="text-lg font-bold text-ink-900">Reset All Data?</h3>
+      <p class="text-xs text-ink-600 mt-1.5">This will restore the default starter habits, tasks, and monthly financial plan. Your custom changes will be replaced.</p>
+      <div class="flex justify-center gap-2.5 mt-6">
+        <button onclick="closeModal('modal-reset')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 bg-royal-50 hover:bg-royal-100">Cancel</button>
+        <button onclick="confirmResetData()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Import Backup -->
+  <div id="modal-import-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-soft border border-borderSoft text-center">
+      <div class="w-12 h-12 rounded-2xl bg-gold-100 text-gold-500 flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-file-import text-xl"></i>
+      </div>
+      <h3 class="text-lg font-bold text-ink-900">Import Backup File?</h3>
+      <p class="text-xs text-ink-600 mt-1.5">
+        Importing <span id="import-filename-label" class="font-bold text-ink-900">this backup</span> will replace your current habits, tasks, and monthly finance data.
+      </p>
+      <div class="flex justify-center gap-2.5 mt-6">
+        <button onclick="cancelImportBackup()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 bg-royal-50 hover:bg-royal-100">Cancel</button>
+        <button onclick="confirmImportBackup()" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Yes, Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Real-Time Cloud Sync (Firebase Realtime Database & Firestore) -->
+  <div id="modal-cloud-sync" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-soft border border-borderSoft max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-royal-900 text-gold-400 flex items-center justify-center">
+            <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-ink-900">Real-Time Cloud Sync</h3>
+            <p class="text-[11px] text-ink-600">Supports Firebase Realtime Database &amp; Cloud Firestore</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-cloud-sync')" class="text-ink-400 hover:text-ink-900 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Current Sync Status Banner -->
+      <div id="cloud-modal-banner" class="mb-4 p-3 rounded-xl bg-royal-50 border border-borderSoft flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="cloud-modal-dot" class="w-2.5 h-2.5 rounded-full bg-ink-400 shrink-0"></span>
+          <div class="min-w-0">
+            <p id="cloud-modal-status-text" class="text-xs font-bold text-ink-900">Not Connected (Local Storage Only)</p>
+            <p id="cloud-modal-subtext" class="text-[11px] text-ink-600 break-words">Paste your Firebase config &amp; Sync Key below.</p>
+          </div>
+        </div>
+      </div>
+
+      <form onsubmit="handleConnectCloudSync(event)" class="space-y-4">
+        <div>
+          <label for="cloud-sync-key-input" class="block text-xs font-semibold text-ink-600 mb-1.5">
+            Personal Sync Key <span class="font-normal text-ink-400">(use the exact same key on laptop &amp; phone)</span>
+          </label>
+          <input type="text" id="cloud-sync-key-input" required minlength="6" placeholder="e.g., verdant-salma-2026-secret"
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm font-mono focus:outline-none focus:ring-2 focus:ring-royal-600" />
+        </div>
+
+        <div>
+          <label for="cloud-firebase-config-input" class="block text-xs font-semibold text-ink-600 mb-1.5">
+            Firebase Config <span class="font-normal text-ink-400">(paste directly from Firebase Console)</span>
+          </label>
+          <textarea id="cloud-firebase-config-input" rows="5" required
+                    placeholder='const firebaseConfig = {&#10;  apiKey: "AIzaSy...",&#10;  authDomain: "your-app.firebaseapp.com",&#10;  databaseURL: "https://your-app-default-rtdb.firebasedatabase.app",&#10;  projectId: "your-app",&#10;  appId: "1:123456:web:abcdef"&#10;};'
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-xs font-mono focus:outline-none focus:ring-2 focus:ring-royal-600"></textarea>
+        </div>
+
+        <!-- Connected Quick Controls -->
+        <div id="cloud-connected-actions" class="hidden pt-1 pb-1 border-t border-b border-borderSoft flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="forcePushToCloud()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft transition-colors">
+              <i class="fa-solid fa-upload mr-1 text-royal-700"></i>Push Local &rarr; Cloud
+            </button>
+            <button type="button" onclick="forcePullFromCloud()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft transition-colors">
+              <i class="fa-solid fa-download mr-1 text-royal-700"></i>Pull Cloud &rarr; Local
+            </button>
+          </div>
+          <button type="button" onclick="disconnectCloudSync()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors">
+            Disconnect
+          </button>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-cloud-sync')"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">
+            Close
+          </button>
+          <button type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">
+            <i class="fa-solid fa-bolt text-gold-400"></i>
+            <span>Connect &amp; Auto-Sync</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Export Dashboard PDF Report -->
+  <div id="modal-export-pdf" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-royal-900 text-gold-400 flex items-center justify-center">
+            <i class="fa-solid fa-file-pdf text-sm"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-ink-900">Export Dashboard PDF</h3>
+            <p class="text-[11px] text-ink-600">Select a period for your report</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-export-pdf')" class="text-ink-400 hover:text-ink-900 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleExportDashboardPdf(event)" class="space-y-4">
+        <!-- Quick Period Presets -->
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Quick Period</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setPdfPreset('week')" data-pdf-preset="week"
+                    class="pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-borderSoft bg-royal-50 text-ink-900 hover:bg-royal-100 transition-colors">
+              This Week
+            </button>
+            <button type="button" onclick="setPdfPreset('month')" data-pdf-preset="month"
+                    class="pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-borderSoft bg-royal-50 text-ink-900 hover:bg-royal-100 transition-colors">
+              This Month
+            </button>
+            <button type="button" onclick="setPdfPreset('last30')" data-pdf-preset="last30"
+                    class="pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-borderSoft bg-royal-50 text-ink-900 hover:bg-royal-100 transition-colors">
+              Last 30 Days
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Date Range -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pdf-start-date" class="block text-xs font-semibold text-ink-600 mb-1.5">Start Date</label>
+            <input type="date" id="pdf-start-date" required
+                   class="w-full px-3 py-2 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+          <div>
+            <label for="pdf-end-date" class="block text-xs font-semibold text-ink-600 mb-1.5">End Date</label>
+            <input type="date" id="pdf-end-date" required
+                   class="w-full px-3 py-2 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          </div>
+        </div>
+
+        <!-- Sections to Include -->
+        <div class="bg-royal-50/70 rounded-xl p-3.5 border border-borderSoft space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-ink-600">Include in PDF</p>
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
+            <input type="checkbox" id="pdf-inc-charts" checked class="royal-checkbox" />
+            <span>Dashboard Charts (Habit Trend &amp; Spending)</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
+            <input type="checkbox" id="pdf-inc-habits" checked class="royal-checkbox" />
+            <span>Habits Performance Table</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
+            <input type="checkbox" id="pdf-inc-tasks" checked class="royal-checkbox" />
+            <span>Tasks Summary</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
+            <input type="checkbox" id="pdf-inc-finance" checked class="royal-checkbox" />
+            <span>Finance Summary &amp; Period Transactions (MAD)</span>
+          </label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-export-pdf')"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">
+            Cancel
+          </button>
+          <button type="submit"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">
+            <i class="fa-solid fa-download text-gold-400"></i>
+            <span>Download PDF</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, DATE HELPERS & STORAGE
+    ========================================================================= */
+    const STORAGE_KEY = 'verdant_mad_v1';
+    const CLOUD_CFG_STORAGE_KEY = 'verdant_cloud_cfg_v1';
+    const CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+
+    // OPTIONAL: Paste your Firebase config & syncKey here before deploying to Netlify/GitHub Pages
+    // so your laptop and phone connect automatically with zero setup!
+    const DEFAULT_CLOUD_SETTINGS = null;
+
+    const todayObj = new Date();
+    const formatDateISO = (d) => {
+      const yr = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      return `${yr}-${mo}-${da}`;
+    };
+    const TODAY_ISO = formatDateISO(todayObj);
+    const CURRENT_MONTH = TODAY_ISO.slice(0, 7); // YYYY-MM
+
+    // Return array of 7 date objects for current week (Mon -> Sun)
+    function getCurrentWeekDates() {
+      const curr = new Date(todayObj);
+      const day = curr.getDay(); // 0 (Sun) to 6 (Sat)
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const monday = new Date(curr);
+      monday.setDate(curr.getDate() + diffToMon);
+
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push({
+          dateObj: d,
+          iso: formatDateISO(d),
+          shortLabel: d.toLocaleDateString('en-US', { weekday: 'short' }),
+          dayNum: d.getDate(),
+          isToday: formatDateISO(d) === TODAY_ISO,
+        });
+      }
+      return days;
+    }
+
+    const WEEK_DAYS = getCurrentWeekDates();
+
+    // Format currency in Moroccan Dirham (MAD)
+    function formatMoney(num) {
+      const val = Number(num) || 0;
+      const formatted = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: val % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(val);
+      return `${formatted} MAD`;
+    }
+
+    // Escape HTML to prevent XSS from user inputs
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Format YYYY-MM to readable Month Year
+    function formatMonthLabel(monthKey) {
+      const [y, m] = monthKey.split('-').map(Number);
+      const d = new Date(y, (m || 1) - 1, 1);
+      return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    // Default starter state so dashboards look rich immediately
+    function createStarterState() {
+      const m = CURRENT_MONTH;
+      const w = WEEK_DAYS.map(d => d.iso);
+      const pastDays = w.filter(iso => iso <= TODAY_ISO);
+
+      return {
+        updatedAt: Date.now(),
+        currentView: 'dashboard',
+        selectedMonth: m,
+        taskStatusFilter: 'all',
+        habits: [
+          { id: 'h1', name: 'Morning Meditation (15m)', category: 'Mindfulness', emoji: '🧘', completedDates: pastDays.slice(0, Math.max(1, pastDays.length)) },
+          { id: 'h2', name: 'Drink 2.5L Water', category: 'Health', emoji: '💧', completedDates: pastDays.filter((_, idx) => idx % 2 === 0 || idx === pastDays.length - 1) },
+          { id: 'h3', name: '45m Deep Work Sprint', category: 'Productivity', emoji: '⚡', completedDates: pastDays.slice(0, Math.max(1, pastDays.length - 1)) },
+          { id: 'h4', name: 'Evening Walk / Workout', category: 'Fitness', emoji: '🏃', completedDates: pastDays.slice(0, Math.max(1, pastDays.length)) },
+          { id: 'h5', name: 'Read 20 Pages', category: 'Learning', emoji: '📖', completedDates: pastDays.filter((_, idx) => idx !== 1) },
+        ],
+        tasks: [
+          { id: 't1', title: 'Review monthly budget & savings goal', category: 'Finance', priority: 'High', dueDate: TODAY_ISO, completed: true },
+          { id: 't2', title: 'Finalize Q4 project presentation deck', category: 'Work', priority: 'High', dueDate: TODAY_ISO, completed: false },
+          { id: 't3', title: 'Grocery run for healthy meal prep', category: 'Personal', priority: 'Medium', dueDate: TODAY_ISO, completed: false },
+          { id: 't4', title: 'Schedule annual dental checkup', category: 'Health', priority: 'Low', dueDate: TODAY_ISO, completed: false },
+          { id: 't5', title: 'Pay electricity & internet bills', category: 'Finance', priority: 'High', dueDate: TODAY_ISO, completed: true },
+        ],
+        financeByMonth: {
+          [m]: {
+            plannedIncome: 12000,
+            categories: [
+              { id: 'c1', name: 'Rent / Housing', budget: 3500, color: '#0B3D2E' },
+              { id: 'c2', name: 'Groceries', budget: 2000, color: '#16694E' },
+              { id: 'c3', name: 'Transport', budget: 800, color: '#1F8A65' },
+              { id: 'c4', name: 'Utilities & Internet', budget: 600, color: '#27A378' },
+              { id: 'c5', name: 'Dining & Leisure', budget: 1000, color: '#C9A227' },
+              { id: 'c6', name: 'Savings', budget: 2500, color: '#56B895' },
+            ],
+            transactions: [
+              { id: 'tx1', desc: 'Monthly Apartment Rent', amount: 3500, categoryId: 'c1', type: 'expense', date: `${m}-01` },
+              { id: 'tx2', desc: 'Freelance Consulting Bonus', amount: 1500, categoryId: null, type: 'income', date: `${m}-04` },
+              { id: 'tx3', desc: 'Supermarket Groceries', amount: 850, categoryId: 'c2', type: 'expense', date: `${m}-05` },
+              { id: 'tx4', desc: 'Fiber Internet & Electricity', amount: 520, categoryId: 'c4', type: 'expense', date: `${m}-07` },
+              { id: 'tx5', desc: 'Monthly Savings Transfer', amount: 2500, categoryId: 'c6', type: 'expense', date: `${m}-10` },
+              { id: 'tx6', desc: 'Fuel & Tramway Pass', amount: 420, categoryId: 'c3', type: 'expense', date: `${m}-12` },
+              { id: 'tx7', desc: 'Dinner & Café with Friends', amount: 380, categoryId: 'c5', type: 'expense', date: `${m}-14` },
+              { id: 'tx8', desc: 'Weekly Fresh Market Produce', amount: 640, categoryId: 'c2', type: 'expense', date: `${m}-18` },
+            ],
+          },
+        },
+      };
+    }
+
+    // Load & Save State
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.habits && parsed.tasks && parsed.financeByMonth) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state, using starter data.', e);
+      }
+      const starter = createStarterState();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(starter));
+      return starter;
+    }
+
+    function saveState(skipCloudPush = false) {
+      try {
+        state.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+      if (!skipCloudPush) {
+        scheduleCloudPush();
+      }
+    }
+
+    // Ensure a month object exists in financeByMonth
+    function getMonthFinance(monthKey) {
+      if (!state.financeByMonth[monthKey]) {
+        const template = createStarterState().financeByMonth[CURRENT_MONTH];
+        state.financeByMonth[monthKey] = {
+          plannedIncome: template.plannedIncome,
+          categories: template.categories.map(c => ({ ...c })),
+          transactions: [],
+        };
+        saveState();
+      }
+      return state.financeByMonth[monthKey];
+    }
+
+    /* =========================================================================
+       2. UI UTILITIES (NAVIGATION, MODALS, TOASTS)
+    ========================================================================= */
+    const VIEW_TITLES = {
+      dashboard: 'Dashboard',
+      habits: 'Daily Habits',
+      tasks: 'Daily Tasks',
+      finance: 'Monthly Finance',
+    };
+
+    function switchView(viewName) {
+      state.currentView = viewName;
+      saveState(true);
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById(`view-${viewName}`);
+      if (activeSec) activeSec.classList.remove('hidden');
+
+      document.getElementById('header-title').textContent = VIEW_TITLES[viewName] || 'Dashboard';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === viewName;
+        if (isActive) {
+          btn.className = 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left bg-royal-700 text-white shadow-sm border border-white/10';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left text-emerald-100/75 hover:text-white hover:bg-white/10';
+        }
+      });
+
+      toggleMobileSidebar(false);
+      renderAll();
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      let icon = 'fa-circle-check text-gold-400';
+      if (type === 'info') icon = 'fa-circle-info text-emerald-300';
+      if (type === 'error') icon = 'fa-circle-exclamation text-red-400';
+
+      toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-royal-900 text-white text-xs sm:text-sm font-semibold shadow-soft border border-white/10 transform transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /* =========================================================================
+       3. HABITS LOGIC & RENDERING
+    ========================================================================= */
+    let habitViewMode = 'week'; // 'week' | 'month'
+    let habitWeekOffset = 0;    // 0 = current week, -1 = last week, +1 = next week
+    let habitMonthOffset = 0;   // 0 = current month, -1 = last month, +1 = next month
+
+    function getWeekDatesByOffset(offset = 0) {
+      const curr = new Date(todayObj);
+      const day = curr.getDay();
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const monday = new Date(curr);
+      monday.setDate(curr.getDate() + diffToMon + offset * 7);
+
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push({
+          dateObj: d,
+          iso: formatDateISO(d),
+          shortLabel: d.toLocaleDateString('en-US', { weekday: 'short' }),
+          dayNum: d.getDate(),
+          isToday: formatDateISO(d) === TODAY_ISO,
+        });
+      }
+      return days;
+    }
+
+    function getMonthDatesByOffset(offset = 0) {
+      const target = new Date(todayObj.getFullYear(), todayObj.getMonth() + offset, 1);
+      const year = target.getFullYear();
+      const month = target.getMonth();
+      const totalDays = new Date(year, month + 1, 0).getDate();
+
+      const days = [];
+      for (let dayNum = 1; dayNum <= totalDays; dayNum++) {
+        const d = new Date(year, month, dayNum);
+        days.push({
+          dateObj: d,
+          iso: formatDateISO(d),
+          shortLabel: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
+          dayNum,
+          isToday: formatDateISO(d) === TODAY_ISO,
+        });
+      }
+      return days;
+    }
+
+    function formatHabitPeriodLabel(days, mode) {
+      if (!days.length) return '';
+      if (mode === 'month') {
+        return days[0].dateObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      }
+      const first = days[0].dateObj;
+      const last = days[days.length - 1].dateObj;
+      const startStr = first.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const endStr = last.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return `${startStr} – ${endStr}`;
+    }
+
+    function setHabitViewMode(mode) {
+      habitViewMode = mode === 'month' ? 'month' : 'week';
+      renderHabitsView();
+    }
+
+    function shiftHabitPeriod(delta) {
+      if (habitViewMode === 'month') {
+        habitMonthOffset += delta;
+      } else {
+        habitWeekOffset += delta;
+      }
+      renderHabitsView();
+    }
+
+    function resetHabitPeriodToToday() {
+      if (habitViewMode === 'month') {
+        habitMonthOffset = 0;
+      } else {
+        habitWeekOffset = 0;
+      }
+      renderHabitsView();
+    }
+
+    function calculateHabitStreak(habit) {
+      const set = new Set(habit.completedDates || []);
+      let streak = 0;
+      const cursor = new Date(todayObj);
+
+      if (!set.has(formatDateISO(cursor))) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      while (set.has(formatDateISO(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function toggleHabitDate(habitId, dateISO) {
+      const habit = state.habits.find(h => h.id === habitId);
+      if (!habit) return;
+      if (!Array.isArray(habit.completedDates)) habit.completedDates = [];
+
+      const idx = habit.completedDates.indexOf(dateISO);
+      if (idx > -1) {
+        habit.completedDates.splice(idx, 1);
+      } else {
+        habit.completedDates.push(dateISO);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function deleteHabit(habitId) {
+      state.habits = state.habits.filter(h => h.id !== habitId);
+      saveState();
+      renderAll();
+      showToast('Habit removed.', 'info');
+    }
+
+    function openHabitModal() {
+      document.getElementById('habit-name-input').value = '';
+      document.getElementById('habit-category-input').value = 'Health';
+      document.getElementById('habit-emoji-input').value = '🌿';
+      openModal('modal-habit');
+    }
+
+    function handleAddHabit(e) {
+      e.preventDefault();
+      const name = document.getElementById('habit-name-input').value.trim();
+      const category = document.getElementById('habit-category-input').value;
+      const emoji = document.getElementById('habit-emoji-input').value.trim() || '🌿';
+      if (!name) return;
+
+      state.habits.push({
+        id: 'h_' + Date.now(),
+        name,
+        category,
+        emoji,
+        completedDates: [],
+      });
+      saveState();
+      closeModal('modal-habit');
+      renderAll();
+      showToast('New habit added!');
+    }
+
+    function renderHabitsView() {
+      const headRow = document.getElementById('habits-table-head-row');
+      const tbody = document.getElementById('habits-table-body');
+      const emptyEl = document.getElementById('habits-empty-state');
+      const tableEl = document.getElementById('habits-matrix-table');
+
+      const isMonth = habitViewMode === 'month';
+      const days = isMonth ? getMonthDatesByOffset(habitMonthOffset) : getWeekDatesByOffset(habitWeekOffset);
+      const isCurrentPeriod = isMonth ? habitMonthOffset === 0 : habitWeekOffset === 0;
+
+      document.getElementById('habits-view-heading').textContent = isMonth ? 'Monthly Habit Matrix' : 'Weekly Habit Matrix';
+      document.getElementById('habits-period-label').textContent = formatHabitPeriodLabel(days, habitViewMode);
+
+      document.querySelectorAll('.habit-mode-btn').forEach(btn => {
+        const active = btn.dataset.habitMode === habitViewMode;
+        btn.className = active
+          ? 'habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-xs'
+          : 'habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-900';
+      });
+
+      const todayBtn = document.getElementById('habits-today-btn');
+      if (todayBtn) {
+        todayBtn.classList.toggle('opacity-45', isCurrentPeriod);
+        todayBtn.classList.toggle('cursor-default', isCurrentPeriod);
+        todayBtn.disabled = isCurrentPeriod;
+      }
+
+      tableEl.className = isMonth
+        ? 'w-full text-left border-collapse min-w-[1280px]'
+        : 'w-full text-left border-collapse min-w-[720px]';
+
+      headRow.innerHTML = `
+        <th class="py-4 px-5 w-60 sticky left-0 z-20 bg-royal-50 border-r border-borderSoft">Habit</th>
+        ${days.map(d => `
+          <th class="py-3 ${isMonth ? 'px-1' : 'px-2'} text-center ${d.isToday ? 'text-royal-800 bg-royal-100/80' : ''}">
+            <div class="text-[10px] font-bold">${d.shortLabel}</div>
+            <div class="text-[11px] font-semibold ${d.isToday ? 'text-royal-900' : 'opacity-75'}">${d.dayNum}</div>
+          </th>
+        `).join('')}
+        <th class="py-4 px-3 text-center">Streak</th>
+        <th class="py-4 px-4 w-36">${isMonth ? 'Monthly %' : 'Weekly %'}</th>
+        <th class="py-4 px-4 text-right">Action</th>
+      `;
+
+      if (!state.habits.length) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      tbody.innerHTML = state.habits.map(habit => {
+        const doneSet = new Set(habit.completedDates || []);
+        const periodCount = days.filter(d => doneSet.has(d.iso)).length;
+        const periodPct = Math.round((periodCount / days.length) * 100);
+        const streak = calculateHabitStreak(habit);
+
+        return `
+          <tr class="hover:bg-royal-50/40 transition-colors">
+            <td class="py-3.5 px-5 sticky left-0 z-10 bg-white border-r border-borderSoft">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-royal-50 border border-borderSoft flex items-center justify-center text-base shrink-0">${escapeHTML(habit.emoji)}</span>
+                <div class="min-w-0">
+                  <div class="font-semibold text-ink-900 truncate max-w-[160px]" title="${escapeHTML(habit.name)}">${escapeHTML(habit.name)}</div>
+                  <div class="text-xs text-ink-600">${escapeHTML(habit.category)}</div>
+                </div>
+              </div>
+            </td>
+            ${days.map(d => {
+              const checked = doneSet.has(d.iso);
+              return `
+                <td class="py-3.5 ${isMonth ? 'px-1' : 'px-2'} text-center ${d.isToday ? 'bg-royal-50/70' : ''}">
+                  <button onclick="toggleHabitDate('${habit.id}', '${d.iso}')"
+                          class="${isMonth ? 'w-7 h-7' : 'w-8 h-8'} rounded-lg inline-flex items-center justify-center transition-all ${
+                            checked
+                              ? 'bg-royal-800 text-white shadow-sm hover:bg-royal-700'
+                              : 'bg-white border border-borderSoft text-transparent hover:border-royal-500'
+                          }"
+                          title="${escapeHTML(habit.name)} — ${d.iso}"
+                          aria-label="Toggle ${escapeHTML(habit.name)} on ${d.iso}">
+                    <i class="fa-solid fa-check ${isMonth ? 'text-[10px]' : 'text-xs'}"></i>
+                  </button>
+                </td>
+              `;
+            }).join('')}
+            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
+                streak > 0 ? 'bg-gold-100 text-gold-500' : 'bg-royal-50 text-ink-400'
+              }">
+                <i class="fa-solid fa-fire text-[11px]"></i> ${streak}d
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-royal-50 rounded-full overflow-hidden">
+                  <div class="h-full bg-royal-700 rounded-full transition-all duration-300" style="width: ${periodPct}%"></div>
+                </div>
+                <span class="text-xs font-bold text-ink-900 w-9 text-right">${periodPct}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="deleteHabit('${habit.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete Habit">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       4. TASKS LOGIC & RENDERING
+    ========================================================================= */
+    let selectedTaskDate = TODAY_ISO;
+    let taskWeekOffset = 0;
+    let dashTaskDate = TODAY_ISO;
+
+    function formatReadableDay(iso) {
+      if (iso === TODAY_ISO) return 'Today';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function getEffectiveTaskDate(task) {
+      return task.completed ? (task.completedDate || task.dueDate) : task.dueDate;
+    }
+
+    function getTasksForDateWithCarryOver(dateISO) {
+      const dayTasks = state.tasks.filter(t => getEffectiveTaskDate(t) === dateISO);
+      const carryOverTasks = state.tasks.filter(t => !t.completed && t.dueDate < dateISO);
+      return {
+        dayTasks,
+        carryOverTasks,
+        combined: [...dayTasks, ...carryOverTasks],
+      };
+    }
+
+    function selectTaskDate(iso) {
+      selectedTaskDate = iso;
+      renderTasksView();
+    }
+
+    function shiftTaskWeek(delta) {
+      taskWeekOffset += delta;
+      const week = getWeekDatesByOffset(taskWeekOffset);
+      if (week.length) {
+        selectedTaskDate = taskWeekOffset === 0 ? TODAY_ISO : week[0].iso;
+      }
+      renderTasksView();
+    }
+
+    function resetTaskDateToToday() {
+      taskWeekOffset = 0;
+      selectedTaskDate = TODAY_ISO;
+      renderTasksView();
+    }
+
+    function shiftDashTaskDate(delta) {
+      const [y, m, d] = dashTaskDate.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, (d || 1) + delta);
+      dashTaskDate = formatDateISO(dt);
+      renderDashboardView();
+    }
+
+    function resetDashTaskDate() {
+      dashTaskDate = TODAY_ISO;
+      renderDashboardView();
+    }
+
+    function setTaskStatusFilter(status) {
+      state.taskStatusFilter = status;
+      saveState(true);
+      renderTasksView();
+    }
+
+    function toggleTask(taskId, contextDate = TODAY_ISO) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.completed = !task.completed;
+      if (task.completed) {
+        task.completedDate = contextDate || TODAY_ISO;
+      } else {
+        delete task.completedDate;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderAll();
+      showToast('Task deleted.', 'info');
+    }
+
+    function openTaskModal() {
+      document.getElementById('task-title-input').value = '';
+      document.getElementById('task-category-input').value = 'Work';
+      document.getElementById('task-priority-input').value = 'Medium';
+      document.getElementById('task-date-input').value =
+        state.currentView === 'tasks' ? selectedTaskDate : dashTaskDate;
+      openModal('modal-task');
+    }
+
+    function handleAddTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('task-title-input').value.trim();
+      const category = document.getElementById('task-category-input').value.trim() || 'General';
+      const priority = document.getElementById('task-priority-input').value;
+      const dueDate = document.getElementById('task-date-input').value || TODAY_ISO;
+      if (!title) return;
+
+      state.tasks.unshift({
+        id: 't_' + Date.now(),
+        title,
+        category,
+        priority,
+        dueDate,
+        completed: false,
+      });
+      saveState();
+      closeModal('modal-task');
+      renderAll();
+      showToast('Task created!');
+    }
+
+    function getPriorityBadgeClass(priority) {
+      if (priority === 'High') return 'bg-red-50 text-red-700 border border-red-200';
+      if (priority === 'Medium') return 'bg-gold-100 text-gold-500 border border-gold-400/40';
+      return 'bg-royal-100 text-royal-800 border border-royal-500/20';
+    }
+
+    function renderTasksView() {
+      document.querySelectorAll('.task-status-btn').forEach(btn => {
+        const active = btn.dataset.taskStatus === state.taskStatusFilter;
+        btn.className = active
+          ? 'task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-xs'
+          : 'task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-900';
+      });
+
+      const weekDays = getWeekDatesByOffset(taskWeekOffset);
+      document.getElementById('tasks-period-label').textContent = formatHabitPeriodLabel(weekDays, 'week');
+
+      const todayBtn = document.getElementById('tasks-today-btn');
+      if (todayBtn) {
+        const isTodaySelected = taskWeekOffset === 0 && selectedTaskDate === TODAY_ISO;
+        todayBtn.disabled = isTodaySelected;
+        todayBtn.classList.toggle('opacity-45', isTodaySelected);
+        todayBtn.classList.toggle('cursor-default', isTodaySelected);
+      }
+
+      const stripEl = document.getElementById('tasks-calendar-strip');
+      if (stripEl) {
+        stripEl.innerHTML = weekDays.map(d => {
+          const isSelected = d.iso === selectedTaskDate;
+          const countForDay = state.tasks.filter(t => getEffectiveTaskDate(t) === d.iso).length;
+          const pendingForDay = state.tasks.filter(t => !t.completed && t.dueDate === d.iso).length;
+
+          return `
+            <button onclick="selectTaskDate('${d.iso}')"
+                    class="flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
+                      isSelected
+                        ? 'bg-royal-800 text-white border-royal-800 shadow-sm'
+                        : d.isToday
+                          ? 'bg-royal-100/70 text-royal-900 border-royal-500/40 hover:bg-royal-100'
+                          : 'bg-royal-50/50 text-ink-900 border-borderSoft hover:border-royal-500/40'
+                    }">
+              <span class="text-[10px] font-bold uppercase ${isSelected ? 'text-emerald-200' : 'text-ink-600'}">${d.shortLabel}</span>
+              <span class="text-sm font-extrabold mt-0.5">${d.dayNum}</span>
+              <span class="mt-1 h-1.5 flex items-center gap-0.5">
+                ${pendingForDay > 0
+                  ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-gold-400' : 'bg-gold-500'}"></span>`
+                  : countForDay > 0
+                    ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-300' : 'bg-royal-600'}"></span>`
+                    : ''
+                }
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const { dayTasks, carryOverTasks, combined } = getTasksForDateWithCarryOver(selectedTaskDate);
+      const subtitleEl = document.getElementById('tasks-view-subtitle');
+      if (subtitleEl) {
+        const carryText = carryOverTasks.length > 0 ? ` + ${carryOverTasks.length} unfinished carry-over` : '';
+        subtitleEl.textContent = `${formatReadableDay(selectedTaskDate)}: ${dayTasks.length} scheduled${carryText}.`;
+      }
+
+      const priorityFilter = document.getElementById('task-priority-filter').value;
+      const priorityRank = { High: 1, Medium: 2, Low: 3 };
+      const filtered = combined
+        .filter(t => {
+          if (state.taskStatusFilter === 'pending' && t.completed) return false;
+          if (state.taskStatusFilter === 'completed' && !t.completed) return false;
+          if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
+          return true;
+        })
+        .sort((a, b) =>
+          Number(a.completed) - Number(b.completed) ||
+          Number(a.dueDate < selectedTaskDate) - Number(b.dueDate < selectedTaskDate) ||
+          (priorityRank[a.priority] || 9) - (priorityRank[b.priority] || 9)
+        );
+
+      const container = document.getElementById('tasks-list-container');
+      const emptyEl = document.getElementById('tasks-empty-state');
+
+      if (!filtered.length) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      container.innerHTML = filtered.map(task => {
+        const isCarryOver = !task.completed && task.dueDate < selectedTaskDate;
+        const isPinnedFromPast = task.completed && task.completedDate && task.completedDate !== task.dueDate;
+        return `
+          <div class="p-4 sm:px-5 flex items-center justify-between gap-4 hover:bg-royal-50/40 transition-colors ${isCarryOver ? 'bg-gold-100/25' : ''}">
+            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+              <input type="checkbox" class="royal-checkbox mt-0.5 sm:mt-0"
+                     ${task.completed ? 'checked' : ''}
+                     onchange="toggleTask('${task.id}', '${selectedTaskDate}')" />
+              <div class="min-w-0">
+                <p class="text-sm font-semibold truncate ${task.completed ? 'task-done-text' : 'text-ink-900'}">
+                  ${escapeHTML(task.title)}
+                </p>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getPriorityBadgeClass(task.priority)}">${escapeHTML(task.priority)}</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-royal-50 text-ink-600">${escapeHTML(task.category)}</span>
+                  ${isCarryOver
+                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Still pending (${escapeHTML(task.dueDate)})</span>`
+                    : isPinnedFromPast
+                      ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-royal-100 text-royal-800 border border-royal-500/20"><i class="fa-solid fa-thumbtack mr-1"></i>Done ${escapeHTML(formatReadableDay(task.completedDate))} (from ${escapeHTML(task.dueDate)})</span>`
+                      : `<span class="text-[11px] text-ink-400"><i class="fa-regular fa-calendar mr-1"></i>${escapeHTML(task.dueDate)}</span>`
+                  }
+                </div>
+              </div>
+            </div>
+            <button onclick="deleteTask('${task.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0" title="Delete Task">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       5. FINANCE PLANNER LOGIC & RENDERING
+    ========================================================================= */
+    function computeMonthMetrics(monthKey) {
+      const fin = getMonthFinance(monthKey);
+      const extraIncome = fin.transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const totalIncome = Number(fin.plannedIncome || 0) + extraIncome;
+
+      const totalBudgeted = fin.categories.reduce((sum, c) => sum + Number(c.budget || 0), 0);
+      const totalSpent = fin.transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+      const spentByCat = {};
+      fin.categories.forEach(c => { spentByCat[c.id] = 0; });
+      fin.transactions.forEach(t => {
+        if (t.type === 'expense' && t.categoryId) {
+          spentByCat[t.categoryId] = (spentByCat[t.categoryId] || 0) + Number(t.amount || 0);
+        }
+      });
+
+      const netBalance = totalIncome - totalSpent;
+      const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
+      const budgetRemaining = totalBudgeted - totalSpent;
+
+      return {
+        fin,
+        extraIncome,
+        totalIncome,
+        totalBudgeted,
+        totalSpent,
+        spentByCat,
+        netBalance,
+        savingsRate,
+        budgetRemaining,
+      };
+    }
+
+    function onMonthChange(newMonth) {
+      if (!newMonth) return;
+      state.selectedMonth = newMonth;
+      getMonthFinance(newMonth);
+      saveState();
+      renderAll();
+    }
+
+    function openIncomeModal() {
+      const fin = getMonthFinance(state.selectedMonth);
+      document.getElementById('income-base-input').value = fin.plannedIncome || 0;
+      openModal('modal-income');
+    }
+
+    function handleSaveIncome(e) {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('income-base-input').value);
+      if (isNaN(val) || val < 0) return;
+      const fin = getMonthFinance(state.selectedMonth);
+      fin.plannedIncome = val;
+      saveState();
+      closeModal('modal-income');
+      renderAll();
+      showToast('Monthly income updated!');
+    }
+
+    function openCategoryModal(catId = null) {
+      const fin = getMonthFinance(state.selectedMonth);
+      const titleEl = document.getElementById('modal-category-title');
+      const idInput = document.getElementById('cat-edit-id');
+      const nameInput = document.getElementById('cat-name-input');
+      const limitInput = document.getElementById('cat-limit-input');
+      const colorInput = document.getElementById('cat-color-input');
+
+      if (catId) {
+        const cat = fin.categories.find(c => c.id === catId);
+        if (!cat) return;
+        titleEl.textContent = 'Edit Budget Category';
+        idInput.value = cat.id;
+        nameInput.value = cat.name;
+        limitInput.value = cat.budget;
+        colorInput.value = cat.color || '#16694E';
+      } else {
+        titleEl.textContent = 'Add Budget Category';
+        idInput.value = '';
+        nameInput.value = '';
+        limitInput.value = '';
+        colorInput.value = '#16694E';
+      }
+      openModal('modal-category');
+    }
+
+    function handleSaveCategory(e) {
+      e.preventDefault();
+      const fin = getMonthFinance(state.selectedMonth);
+      const editId = document.getElementById('cat-edit-id').value;
+      const name = document.getElementById('cat-name-input').value.trim();
+      const budget = parseFloat(document.getElementById('cat-limit-input').value);
+      const color = document.getElementById('cat-color-input').value || '#16694E';
+      if (!name || isNaN(budget) || budget <= 0) return;
+
+      if (editId) {
+        const existing = fin.categories.find(c => c.id === editId);
+        if (existing) {
+          existing.name = name;
+          existing.budget = budget;
+          existing.color = color;
+        }
+        showToast('Category updated!');
+      } else {
+        fin.categories.push({
+          id: 'c_' + Date.now(),
+          name,
+          budget,
+          color,
+        });
+        showToast('Category added!');
+      }
+
+      saveState();
+      closeModal('modal-category');
+      renderAll();
+    }
+
+    function deleteCategory(catId) {
+      const fin = getMonthFinance(state.selectedMonth);
+      fin.categories = fin.categories.filter(c => c.id !== catId);
+      saveState();
+      renderAll();
+      showToast('Category removed.', 'info');
+    }
+
+    function setTxModalType(type) {
+      document.getElementById('tx-type-input').value = type;
+      const expBtn = document.getElementById('tx-type-expense');
+      const incBtn = document.getElementById('tx-type-income');
+      const catWrapper = document.getElementById('tx-category-wrapper');
+
+      if (type === 'expense') {
+        expBtn.className = 'py-2 rounded-lg text-xs font-bold transition-all bg-royal-800 text-white';
+        incBtn.className = 'py-2 rounded-lg text-xs font-bold transition-all text-ink-600';
+        catWrapper.classList.remove('hidden');
+      } else {
+        incBtn.className = 'py-2 rounded-lg text-xs font-bold transition-all bg-royal-800 text-white';
+        expBtn.className = 'py-2 rounded-lg text-xs font-bold transition-all text-ink-600';
+        catWrapper.classList.add('hidden');
+      }
+    }
+
+    function openTransactionModal() {
+      const fin = getMonthFinance(state.selectedMonth);
+      const catSelect = document.getElementById('tx-category-input');
+      catSelect.innerHTML = fin.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+
+      document.getElementById('tx-desc-input').value = '';
+      document.getElementById('tx-amount-input').value = '';
+      const defaultDate = TODAY_ISO.startsWith(state.selectedMonth) ? TODAY_ISO : `${state.selectedMonth}-01`;
+      document.getElementById('tx-date-input').value = defaultDate;
+      setTxModalType('expense');
+      openModal('modal-transaction');
+    }
+
+    function handleAddTransaction(e) {
+      e.preventDefault();
+      const type = document.getElementById('tx-type-input').value;
+      const desc = document.getElementById('tx-desc-input').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount-input').value);
+      const date = document.getElementById('tx-date-input').value || TODAY_ISO;
+      const categoryId = type === 'expense' ? document.getElementById('tx-category-input').value : null;
+
+      if (!desc || isNaN(amount) || amount <= 0) return;
+
+      const txMonth = date.slice(0, 7);
+      const fin = getMonthFinance(txMonth);
+      fin.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        desc,
+        amount,
+        categoryId,
+        type,
+        date,
+      });
+
+      state.selectedMonth = txMonth;
+      saveState();
+      closeModal('modal-transaction');
+      renderAll();
+      showToast(`${type === 'income' ? 'Income' : 'Expense'} logged!`);
+    }
+
+    function deleteTransaction(txId) {
+      const fin = getMonthFinance(state.selectedMonth);
+      fin.transactions = fin.transactions.filter(t => t.id !== txId);
+      saveState();
+      renderAll();
+      showToast('Transaction removed.', 'info');
+    }
+
+    function renderFinanceView() {
+      document.getElementById('finance-month-picker').value = state.selectedMonth;
+      const m = computeMonthMetrics(state.selectedMonth);
+
+      document.getElementById('fin-kpi-income').textContent = formatMoney(m.totalIncome);
+      document.getElementById('fin-kpi-income-sub').textContent =
+        m.extraIncome > 0
+          ? `${formatMoney(m.fin.plannedIncome)} base + ${formatMoney(m.extraIncome)} extra`
+          : 'Base planned monthly income';
+
+      document.getElementById('fin-kpi-budgeted').textContent = formatMoney(m.totalBudgeted);
+      const unalloc = m.totalIncome - m.totalBudgeted;
+      document.getElementById('fin-kpi-unallocated').textContent =
+        unalloc >= 0 ? `${formatMoney(unalloc)} unallocated` : `${formatMoney(Math.abs(unalloc))} over income`;
+
+      document.getElementById('fin-kpi-spent').textContent = formatMoney(m.totalSpent);
+      const usedPct = m.totalBudgeted > 0 ? Math.round((m.totalSpent / m.totalBudgeted) * 100) : 0;
+      document.getElementById('fin-kpi-spent-pct').textContent = `${usedPct}% of budget used`;
+
+      document.getElementById('fin-kpi-balance').textContent = formatMoney(m.netBalance);
+      document.getElementById('fin-kpi-savings').textContent = `${m.savingsRate}% Savings Rate`;
+
+      const catListEl = document.getElementById('budget-categories-list');
+      if (!m.fin.categories.length) {
+        catListEl.innerHTML = `<p class="text-xs text-ink-600 text-center py-6">No budget categories yet. Click "Add Category" above.</p>`;
+      } else {
+        catListEl.innerHTML = m.fin.categories.map(cat => {
+          const spent = m.spentByCat[cat.id] || 0;
+          const pct = cat.budget > 0 ? Math.round((spent / cat.budget) * 100) : 0;
+          const barWidth = Math.min(100, pct);
+          let barColor = 'bg-royal-700';
+          let pctClass = 'text-ink-600';
+          if (pct > 100) {
+            barColor = 'bg-red-500';
+            pctClass = 'text-red-600 font-bold';
+          } else if (pct >= 80) {
+            barColor = 'bg-gold-500';
+            pctClass = 'text-gold-500 font-bold';
+          }
+
+          return `
+            <div class="p-3.5 rounded-xl bg-royal-50/50 border border-borderSoft">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${escapeHTML(cat.color || '#16694E')}"></span>
+                  <span class="text-sm font-bold text-ink-900 truncate">${escapeHTML(cat.name)}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="openCategoryModal('${cat.id}')" class="text-xs font-semibold text-ink-900 hover:text-royal-700 transition-colors" title="Edit budget limit">
+                    ${formatMoney(spent)} <span class="text-ink-400 font-normal">/ ${formatMoney(cat.budget)}</span>
+                  </button>
+                  <button onclick="deleteCategory('${cat.id}')" class="text-ink-400 hover:text-red-600 p-1" title="Delete category">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <div class="flex-1 h-2 bg-white rounded-full overflow-hidden border border-borderSoft">
+                  <div class="h-full ${barColor} rounded-full transition-all duration-400" style="width: ${barWidth}%"></div>
+                </div>
+                <span class="text-xs w-10 text-right ${pctClass}">${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const txCatFilter = document.getElementById('tx-filter-category');
+      const prevCatVal = txCatFilter.value;
+      txCatFilter.innerHTML = `<option value="all">All Categories</option>` +
+        m.fin.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+      if ([...txCatFilter.options].some(o => o.value === prevCatVal)) {
+        txCatFilter.value = prevCatVal;
+      }
+
+      const typeFilter = document.getElementById('tx-filter-type').value;
+      const catFilter = txCatFilter.value;
+      const catMap = Object.fromEntries(m.fin.categories.map(c => [c.id, c]));
+
+      const filteredTx = [...m.fin.transactions]
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        .filter(tx => {
+          if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+          if (catFilter !== 'all' && tx.categoryId !== catFilter) return false;
+          return true;
+        });
+
+      const txTbody = document.getElementById('transactions-table-body');
+      const txEmpty = document.getElementById('tx-empty-state');
+
+      if (!filteredTx.length) {
+        txTbody.innerHTML = '';
+        txEmpty.classList.remove('hidden');
+      } else {
+        txEmpty.classList.add('hidden');
+        txTbody.innerHTML = filteredTx.map(tx => {
+          const isIncome = tx.type === 'income';
+          const catObj = tx.categoryId ? catMap[tx.categoryId] : null;
+          const catLabel = isIncome ? 'Income' : (catObj ? catObj.name : 'Uncategorized');
+
+          return `
+            <tr class="hover:bg-royal-50/40 transition-colors">
+              <td class="py-3.5 px-5 text-xs font-medium text-ink-600 whitespace-nowrap">${escapeHTML(tx.date)}</td>
+              <td class="py-3.5 px-5 font-semibold text-ink-900">${escapeHTML(tx.desc)}</td>
+              <td class="py-3.5 px-5">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                  isIncome ? 'bg-emerald-50 text-emerald-700' : 'bg-royal-50 text-ink-600'
+                }">
+                  ${escapeHTML(catLabel)}
+                </span>
+              </td>
+              <td class="py-3.5 px-5 text-right font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-ink-900'}">
+                ${isIncome ? '+' : '-'}${formatMoney(tx.amount)}
+              </td>
+              <td class="py-3.5 px-5 text-right">
+                <button onclick="deleteTransaction('${tx.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete transaction">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderBudgetVsActualChart(m);
+    }
+
+    /* =========================================================================
+       6. DASHBOARD RENDERING
+    ========================================================================= */
+    function renderDashboardView() {
+      const totalHabits = state.habits.length;
+      const doneHabitsToday = state.habits.filter(h => (h.completedDates || []).includes(TODAY_ISO)).length;
+      const habitPct = totalHabits > 0 ? Math.round((doneHabitsToday / totalHabits) * 100) : 0;
+
+      document.getElementById('kpi-habit-pct').textContent = `${habitPct}%`;
+      document.getElementById('kpi-habit-sub').textContent = `${doneHabitsToday} of ${totalHabits} done`;
+      document.getElementById('kpi-habit-bar').style.width = `${habitPct}%`;
+
+      const todayTasks = state.tasks.filter(t => getEffectiveTaskDate(t) === TODAY_ISO);
+      const totalTasksToday = todayTasks.length;
+      const doneTasksToday = todayTasks.filter(t => t.completed).length;
+      const pendingTasksToday = totalTasksToday - doneTasksToday;
+      const carryOverPendingCount = state.tasks.filter(t => !t.completed && t.dueDate < TODAY_ISO).length;
+      const taskPctToday = totalTasksToday > 0 ? Math.round((doneTasksToday / totalTasksToday) * 100) : 0;
+
+      document.getElementById('kpi-task-count').textContent = `${doneTasksToday} / ${totalTasksToday}`;
+      document.getElementById('kpi-task-pending').textContent =
+        carryOverPendingCount > 0
+          ? `${pendingTasksToday} pending (+${carryOverPendingCount} carry-over)`
+          : `${pendingTasksToday} pending today`;
+      document.getElementById('kpi-task-bar').style.width = `${taskPctToday}%`;
+
+      let momentum = 0;
+      if (totalHabits > 0 && totalTasksToday > 0) {
+        momentum = Math.round((habitPct + taskPctToday) / 2);
+      } else if (totalHabits > 0) {
+        momentum = habitPct;
+      } else if (totalTasksToday > 0) {
+        momentum = taskPctToday;
+      }
+      document.getElementById('sidebar-momentum-pct').textContent = `${momentum}%`;
+      document.getElementById('sidebar-momentum-bar').style.width = `${momentum}%`;
+
+      const m = computeMonthMetrics(state.selectedMonth);
+      document.getElementById('kpi-budget-rem').textContent = formatMoney(m.budgetRemaining);
+      document.getElementById('kpi-budget-sub').textContent = `of ${formatMoney(m.totalBudgeted)} budgeted`;
+      document.getElementById('kpi-net-balance').textContent = formatMoney(m.netBalance);
+      document.getElementById('kpi-savings-rate').textContent = `${m.savingsRate}% savings rate`;
+      document.getElementById('dash-spending-month-label').textContent = formatMonthLabel(state.selectedMonth);
+
+      const dashHabitsEl = document.getElementById('dash-habits-list');
+      if (!state.habits.length) {
+        dashHabitsEl.innerHTML = `<p class="text-xs text-ink-600 py-4 text-center">No habits yet. Add one above!</p>`;
+      } else {
+        dashHabitsEl.innerHTML = state.habits.map(h => {
+          const done = (h.completedDates || []).includes(TODAY_ISO);
+          const streak = calculateHabitStreak(h);
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors ${
+              done ? 'border-royal-500/30 bg-royal-50/70' : 'border-borderSoft bg-white hover:bg-royal-50/30'
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" class="royal-checkbox" ${done ? 'checked' : ''} onchange="toggleHabitDate('${h.id}', '${TODAY_ISO}')" />
+                <span class="text-base shrink-0">${escapeHTML(h.emoji)}</span>
+                <span class="text-sm font-semibold truncate ${done ? 'task-done-text' : 'text-ink-900'}">${escapeHTML(h.name)}</span>
+              </div>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                streak > 0 ? 'bg-gold-100 text-gold-500' : 'bg-royal-50 text-ink-400'
+              }">
+                <i class="fa-solid fa-fire text-[10px] mr-0.5"></i>${streak}d
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const dashDateLabel = document.getElementById('dash-tasks-date-label');
+      if (dashDateLabel) dashDateLabel.textContent = formatReadableDay(dashTaskDate);
+
+      const dashTodayBtn = document.getElementById('dash-tasks-today-btn');
+      if (dashTodayBtn) {
+        const isToday = dashTaskDate === TODAY_ISO;
+        dashTodayBtn.disabled = isToday;
+        dashTodayBtn.classList.toggle('opacity-45', isToday);
+        dashTodayBtn.classList.toggle('cursor-default', isToday);
+      }
+
+      const { dayTasks: dashDayTasks, carryOverTasks: dashCarryTasks, combined: dashCombinedTasks } =
+        getTasksForDateWithCarryOver(dashTaskDate);
+
+      const dashTasksSub = document.getElementById('dash-tasks-subtitle');
+      if (dashTasksSub) {
+        dashTasksSub.textContent = dashCarryTasks.length > 0
+          ? `${dashDayTasks.length} for ${formatReadableDay(dashTaskDate)} • ${dashCarryTasks.length} unfinished carry-over`
+          : `Tasks scheduled for ${formatReadableDay(dashTaskDate)}`;
+      }
+
+      const priorityRank = { High: 1, Medium: 2, Low: 3 };
+      const topTasks = [...dashCombinedTasks]
+        .sort((a, b) =>
+          Number(a.completed) - Number(b.completed) ||
+          Number(a.dueDate < dashTaskDate) - Number(b.dueDate < dashTaskDate) ||
+          (priorityRank[a.priority] || 9) - (priorityRank[b.priority] || 9)
+        );
+
+      const dashTasksEl = document.getElementById('dash-tasks-list');
+      if (!topTasks.length) {
+        dashTasksEl.innerHTML = `<p class="text-xs text-ink-600 py-4 text-center">No tasks for ${escapeHTML(formatReadableDay(dashTaskDate))}. Enjoy your day!</p>`;
+      } else {
+        dashTasksEl.innerHTML = topTasks.map(t => {
+          const isCarryOver = !t.completed && t.dueDate < dashTaskDate;
+          const isPinnedFromPast = t.completed && t.completedDate && t.completedDate !== t.dueDate;
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors ${
+              isCarryOver ? 'border-amber-200 bg-amber-50/40' : 'border-borderSoft bg-white hover:bg-royal-50/30'
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" class="royal-checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask('${t.id}', '${dashTaskDate}')" />
+                <div class="min-w-0">
+                  <span class="block text-sm font-semibold truncate ${t.completed ? 'task-done-text' : 'text-ink-900'}">${escapeHTML(t.title)}</span>
+                  ${isCarryOver
+                    ? `<span class="text-[10px] font-bold text-amber-700"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Pending since ${escapeHTML(t.dueDate)}</span>`
+                    : isPinnedFromPast
+                      ? `<span class="text-[10px] font-bold text-royal-700"><i class="fa-solid fa-thumbtack mr-1"></i>Done ${escapeHTML(formatReadableDay(t.completedDate))} (from ${escapeHTML(t.dueDate)})</span>`
+                      : ''
+                  }
+                </div>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${getPriorityBadgeClass(t.priority)}">${escapeHTML(t.priority)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderHabitTrendChart();
+      renderSpendingDoughnutChart(m);
+    }
+
+    /* =========================================================================
+       7. CHART.JS VISUALIZATIONS
+    ========================================================================= */
+    let chartHabitTrend = null;
+    let chartSpendingDoughnut = null;
+    let chartBudgetVsActual = null;
+
+    let dashHabitRange = 'week';       // 'week' | '14d' | 'month'
+    let dashHabitOffset = 0;           // 0 = current period, -1 = previous, +1 = next
+    let dashHabitFilter = 'all';       // 'all' | habit.id
+    let dashHabitChartType = 'line';   // 'line' | 'bar'
+
+    function setDashHabitRange(range) {
+      dashHabitRange = range;
+      dashHabitOffset = 0;
+      renderHabitTrendChart();
+    }
+
+    function setDashHabitFilter(habitId) {
+      dashHabitFilter = habitId;
+      renderHabitTrendChart();
+    }
+
+    function setDashHabitChartType(type) {
+      dashHabitChartType = type === 'bar' ? 'bar' : 'line';
+      renderHabitTrendChart();
+    }
+
+    function shiftDashHabitPeriod(delta) {
+      dashHabitOffset += delta;
+      renderHabitTrendChart();
+    }
+
+    function resetDashHabitPeriod() {
+      dashHabitOffset = 0;
+      renderHabitTrendChart();
+    }
+
+    function getDashHabitDates() {
+      if (dashHabitRange === 'month') {
+        return getMonthDatesByOffset(dashHabitOffset).map(d => ({
+          ...d,
+          chartLabel: String(d.dayNum),
+        }));
+      }
+      if (dashHabitRange === '14d') {
+        const end = new Date(todayObj);
+        end.setDate(end.getDate() + dashHabitOffset * 14);
+        const days = [];
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(end);
+          d.setDate(end.getDate() - i);
+          days.push({
+            dateObj: d,
+            iso: formatDateISO(d),
+            chartLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            isToday: formatDateISO(d) === TODAY_ISO,
+          });
+        }
+        return days;
+      }
+      return getWeekDatesByOffset(dashHabitOffset).map(d => ({
+        ...d,
+        chartLabel: `${d.shortLabel} ${d.dayNum}`,
+      }));
+    }
+
+    function syncDashHabitControls(days, avgPct) {
+      const filterEl = document.getElementById('dash-habit-filter');
+      if (filterEl) {
+        if (dashHabitFilter !== 'all' && !state.habits.some(h => h.id === dashHabitFilter)) {
+          dashHabitFilter = 'all';
+        }
+        filterEl.innerHTML = `<option value="all">All Habits (${state.habits.length})</option>` +
+          state.habits.map(h => `<option value="${h.id}">${escapeHTML(h.emoji)} ${escapeHTML(h.name)}</option>`).join('');
+        filterEl.value = dashHabitFilter;
+      }
+
+      const rangeEl = document.getElementById('dash-habit-range');
+      if (rangeEl) rangeEl.value = dashHabitRange;
+
+      document.querySelectorAll('.dash-chart-type-btn').forEach(btn => {
+        const active = btn.dataset.chartType === dashHabitChartType;
+        btn.className = active
+          ? 'dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-xs'
+          : 'dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-900';
+      });
+
+      const badgeEl = document.getElementById('dash-habit-period-badge');
+      if (badgeEl && days.length) {
+        if (dashHabitRange === 'month') {
+          badgeEl.textContent = days[0].dateObj.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        } else {
+          const s = days[0].dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          const e = days[days.length - 1].dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          badgeEl.textContent = `${s} – ${e}`;
+        }
+      }
+
+      const todayBtn = document.getElementById('dash-habit-today-btn');
+      if (todayBtn) {
+        const isCurrent = dashHabitOffset === 0;
+        todayBtn.disabled = isCurrent;
+        todayBtn.classList.toggle('opacity-45', isCurrent);
+        todayBtn.classList.toggle('cursor-default', isCurrent);
+      }
+
+      const selectedHabit = dashHabitFilter === 'all' ? null : state.habits.find(h => h.id === dashHabitFilter);
+      const titleEl = document.getElementById('dash-habit-chart-title');
+      const subEl = document.getElementById('dash-habit-chart-subtitle');
+      if (titleEl) {
+        titleEl.textContent = selectedHabit
+          ? `${selectedHabit.emoji} ${selectedHabit.name}`
+          : 'Habit Consistency Trend';
+      }
+      if (subEl) {
+        subEl.textContent = selectedHabit
+          ? `Period completion rate: ${avgPct}% (${days.length} days)`
+          : `Average completion across all habits: ${avgPct}%`;
+      }
+    }
+
+    function renderHabitTrendChart() {
+      const ctx = document.getElementById('chart-habit-trend');
+      if (!ctx) return;
+
+      const days = getDashHabitDates();
+      const labels = days.map(d => d.chartLabel);
+      const selectedHabit = dashHabitFilter === 'all' ? null : state.habits.find(h => h.id === dashHabitFilter);
+      const targetHabits = selectedHabit ? [selectedHabit] : state.habits;
+      const total = targetHabits.length;
+
+      const data = days.map(d => {
+        if (!total) return 0;
+        const count = targetHabits.filter(h => (h.completedDates || []).includes(d.iso)).length;
+        return Math.round((count / total) * 100);
+      });
+
+      const avgPct = data.length ? Math.round(data.reduce((a, b) => a + b, 0) / data.length) : 0;
+      syncDashHabitControls(days, avgPct);
+
+      const isBar = dashHabitChartType === 'bar';
+
+      if (chartHabitTrend) chartHabitTrend.destroy();
+      chartHabitTrend = new Chart(ctx, {
+        type: dashHabitChartType,
+        data: {
+          labels,
+          datasets: [{
+            label: selectedHabit ? selectedHabit.name : 'Completion %',
+            data,
+            borderColor: '#0F4C3A',
+            backgroundColor: isBar
+              ? data.map(v => v >= 80 ? '#0F4C3A' : v >= 40 ? '#1F8A65' : '#C9A227')
+              : 'rgba(22, 105, 78, 0.14)',
+            borderWidth: isBar ? 0 : 2.5,
+            borderRadius: isBar ? 6 : 0,
+            fill: !isBar,
+            tension: 0.35,
+            cubicInterpolationMode: 'monotone',
+            pointBackgroundColor: '#C9A227',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2,
+            pointRadius: dashHabitRange === 'month' ? 3 : 5,
+            pointHoverRadius: dashHabitRange === 'month' ? 5 : 7,
+            clip: false,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: {
+            padding: {
+              top: 10,
+              right: 10,
+              bottom: 4,
+            },
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  if (selectedHabit) {
+                    return c.parsed.y === 100 ? ' Completed' : ' Not completed';
+                  }
+                  return ` ${c.parsed.y}% completed`;
+                },
+              },
+            },
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: {
+                stepSize: selectedHabit ? 100 : 25,
+                callback: (v) => selectedHabit ? (v === 100 ? 'Done' : 'Missed') : v + '%',
+                color: '#466156',
+                font: { size: 11 },
+              },
+              grid: { color: '#E0EAE4' },
+            },
+            x: {
+              ticks: {
+                color: '#466156',
+                font: { size: dashHabitRange === 'month' ? 10 : 11, weight: '600' },
+                maxRotation: 0,
+                autoSkip: dashHabitRange === 'month',
+              },
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    function renderSpendingDoughnutChart(m) {
+      const ctx = document.getElementById('chart-spending-doughnut');
+      if (!ctx) return;
+
+      const activeCats = m.fin.categories.filter(c => (m.spentByCat[c.id] || 0) > 0);
+      const labels = activeCats.length ? activeCats.map(c => c.name) : ['No Spending Yet'];
+      const data = activeCats.length ? activeCats.map(c => m.spentByCat[c.id]) : [1];
+      const colors = activeCats.length ? activeCats.map(c => c.color || '#16694E') : ['#E0EAE4'];
+
+      if (chartSpendingDoughnut) chartSpendingDoughnut.destroy();
+      chartSpendingDoughnut = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: '#FFFFFF',
+            hoverOffset: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, padding: 14, color: '#10241D', font: { size: 11, weight: '600' } },
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => activeCats.length ? ` ${c.label}: ${formatMoney(c.parsed)}` : ' No expenses logged',
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function renderBudgetVsActualChart(m) {
+      const ctx = document.getElementById('chart-budget-vs-actual');
+      if (!ctx) return;
+
+      const labels = m.fin.categories.map(c => c.name);
+      const planned = m.fin.categories.map(c => c.budget);
+      const actual = m.fin.categories.map(c => m.spentByCat[c.id] || 0);
+
+      if (chartBudgetVsActual) chartBudgetVsActual.destroy();
+      chartBudgetVsActual = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Planned (MAD)',
+              data: planned,
+              backgroundColor: '#C5D6CC',
+              borderRadius: 6,
+            },
+            {
+              label: 'Actual (MAD)',
+              data: actual,
+              backgroundColor: '#0F4C3A',
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, padding: 12, color: '#10241D', font: { size: 11, weight: '600' } },
+            },
+            tooltip: {
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${formatMoney(c.parsed.y)}`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#466156', font: { size: 11 } },
+              grid: { color: '#E0EAE4' },
+            },
+            x: {
+              ticks: { color: '#466156', font: { size: 10 } },
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    /* =========================================================================
+       8. REAL-TIME CLOUD SYNC (FIREBASE REALTIME DATABASE + FIRESTORE)
+    ========================================================================= */
+    let cloudMode = null; // 'rtdb' | 'firestore'
+    let cloudDb = null;
+    let cloudDocRef = null;
+    let cloudRtdbRef = null;
+    let cloudRtdbListener = null;
+    let cloudUnsubscribe = null;
+    let cloudPushTimer = null;
+    let cloudConnected = false;
+
+    function loadCloudSettings() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.syncKey && parsed.firebaseConfig && parsed.firebaseConfig.projectId) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read saved cloud settings:', e);
+      }
+      if (DEFAULT_CLOUD_SETTINGS && DEFAULT_CLOUD_SETTINGS.syncKey && DEFAULT_CLOUD_SETTINGS.firebaseConfig) {
+        return DEFAULT_CLOUD_SETTINGS;
+      }
+      return null;
+    }
+
+    function sanitizeSyncDocId(syncKey) {
+      return 'vault_' + String(syncKey || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '_')
+        .slice(0, 80);
+    }
+
+    // Smartly parses pasted JSON or JS `const firebaseConfig = { ... };` including databaseURL
+    function parseFirebaseConfigInput(rawText) {
+      const text = String(rawText || '').trim();
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+      } catch (_) {}
+
+      const fields = [
+        'apiKey',
+        'authDomain',
+        'databaseURL',
+        'projectId',
+        'storageBucket',
+        'messagingSenderId',
+        'appId',
+        'measurementId',
+      ];
+      const extracted = {};
+      fields.forEach(key => {
+        const re = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+        const match = text.match(re);
+        if (match && match[1]) extracted[key] = match[1].trim();
+      });
+
+      if (extracted.apiKey && extracted.projectId) {
+        return extracted;
+      }
+      return null;
+    }
+
+    function applyRemotePayload(remote) {
+      if (!remote) return false;
+      let payload = remote.payload || null;
+      if (!payload && typeof remote.payloadJson === 'string') {
+        try {
+          payload = JSON.parse(remote.payloadJson);
+        } catch (e) {
+          console.warn('Failed to parse remote payloadJson:', e);
+        }
+      }
+      if (!payload || !Array.isArray(payload.habits) || !Array.isArray(payload.tasks) || !payload.financeByMonth) {
+        return false;
+      }
+      state = {
+        ...state,
+        habits: payload.habits,
+        tasks: payload.tasks,
+        financeByMonth: payload.financeByMonth,
+        selectedMonth: payload.selectedMonth || state.selectedMonth,
+        updatedAt: remote.updatedAt || Date.now(),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      return true;
+    }
+
+    function buildSyncEnvelope() {
+      const payload = {
+        selectedMonth: state.selectedMonth,
+        habits: state.habits,
+        tasks: state.tasks,
+        financeByMonth: state.financeByMonth,
+      };
+      return {
+        clientId: CLIENT_ID,
+        updatedAt: state.updatedAt || Date.now(),
+        payload,
+        payloadJson: JSON.stringify(payload),
+      };
+    }
+
+    function cleanupCloudListeners() {
+      if (cloudUnsubscribe) {
+        try { cloudUnsubscribe(); } catch (_) {}
+        cloudUnsubscribe = null;
+      }
+      if (cloudRtdbRef && cloudRtdbListener) {
+        try { cloudRtdbRef.off('value', cloudRtdbListener); } catch (_) {}
+        cloudRtdbListener = null;
+      }
+      cloudRtdbRef = null;
+      cloudDocRef = null;
+      cloudDb = null;
+      cloudMode = null;
+    }
+
+    function updateCloudSyncUI(status, detailText = '') {
+      const dot = document.getElementById('cloud-status-dot');
+      const label = document.getElementById('cloud-status-label');
+      const modalDot = document.getElementById('cloud-modal-dot');
+      const modalText = document.getElementById('cloud-modal-status-text');
+      const modalSub = document.getElementById('cloud-modal-subtext');
+      const actionsEl = document.getElementById('cloud-connected-actions');
+
+      if (status === 'synced') {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_rgba(52,211,153,0.8)]';
+        if (label) label.textContent = `Live • ${timeStr}`;
+        if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+        if (modalText) modalText.textContent = `Connected (${cloudMode === 'rtdb' ? 'Realtime DB' : 'Firestore'})`;
+        if (modalSub) modalSub.textContent = detailText || `Last synced at ${timeStr}`;
+        if (actionsEl) actionsEl.classList.remove('hidden');
+      } else if (status === 'syncing') {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-gold-400 animate-pulse shrink-0';
+        if (label) label.textContent = 'Syncing...';
+        if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-gold-500 animate-pulse shrink-0';
+        if (modalText) modalText.textContent = 'Syncing with Cloud...';
+        if (modalSub) modalSub.textContent = detailText || 'Connecting to Firebase...';
+      } else if (status === 'error') {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400 shrink-0';
+        if (label) label.textContent = 'Sync error';
+        if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shrink-0';
+        if (modalText) modalText.textContent = 'Cloud Sync Error';
+        if (modalSub) modalSub.textContent = detailText || 'Check your Firebase config & database rules.';
+        if (actionsEl) actionsEl.classList.add('hidden');
+      } else {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-200/40 shrink-0';
+        if (label) label.textContent = 'Local only';
+        if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-ink-400 shrink-0';
+        if (modalText) modalText.textContent = 'Not Connected (Local Storage Only)';
+        if (modalSub) modalSub.textContent = 'Paste your Firebase config & Sync Key below.';
+        if (actionsEl) actionsEl.classList.add('hidden');
+      }
+    }
+
+    function openCloudSyncModal() {
+      const saved = loadCloudSettings();
+      document.getElementById('cloud-sync-key-input').value = saved ? saved.syncKey : '';
+      document.getElementById('cloud-firebase-config-input').value = saved
+        ? JSON.stringify(saved.firebaseConfig, null, 2)
+        : '';
+      openModal('modal-cloud-sync');
+    }
+
+    async function handleConnectCloudSync(e) {
+      e.preventDefault();
+      const syncKey = document.getElementById('cloud-sync-key-input').value.trim();
+      const rawCfg = document.getElementById('cloud-firebase-config-input').value.trim();
+
+      if (syncKey.length < 6) {
+        showToast('Please use a Sync Key of at least 6 characters.', 'error');
+        return;
+      }
+
+      const firebaseConfig = parseFirebaseConfigInput(rawCfg);
+      if (!firebaseConfig) {
+        showToast('Could not read Firebase config. Make sure apiKey & projectId are included.', 'error');
+        return;
+      }
+
+      const settings = { syncKey, firebaseConfig };
+      localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(settings));
+      await connectCloudSync(settings, true);
+    }
+
+    async function connectCloudSync(settings, showFeedback = false) {
+      if (!window.firebase) {
+        updateCloudSyncUI('error', 'Firebase SDK failed to load. Check your internet connection.');
+        if (showFeedback) showToast('Firebase SDK not available offline.', 'error');
+        return;
+      }
+
+      try {
+        updateCloudSyncUI('syncing');
+        cleanupCloudListeners();
+
+        const useRtdb = Boolean(settings.firebaseConfig.databaseURL && window.firebase.database);
+        const appName = 'verdant_cloud_' + settings.firebaseConfig.projectId + (useRtdb ? '_rtdb' : '_fs');
+        let fbApp = firebase.apps.find(a => a.name === appName);
+        if (!fbApp) {
+          fbApp = firebase.initializeApp(settings.firebaseConfig, appName);
+        }
+
+        const docId = sanitizeSyncDocId(settings.syncKey);
+
+        if (useRtdb) {
+          // ---- MODE A: Firebase Realtime Database (auto-detected via databaseURL) ----
+          cloudMode = 'rtdb';
+          const rtdb = fbApp.database();
+          cloudRtdbRef = rtdb.ref('verdant_sync/' + docId);
+
+          const initialSnap = await cloudRtdbRef.once('value');
+          const initialVal = initialSnap.val();
+          if (initialVal && (initialVal.payloadJson || initialVal.payload)) {
+            applyRemotePayload(initialVal);
+          } else {
+            await pushStateToCloudNow();
+          }
+
+          cloudRtdbListener = cloudRtdbRef.on(
+            'value',
+            (snap) => {
+              const remote = snap.val();
+              if (!remote) return;
+              if (remote.clientId === CLIENT_ID) {
+                updateCloudSyncUI('synced', `Realtime DB • ${settings.firebaseConfig.projectId}`);
+                return;
+              }
+              if (applyRemotePayload(remote)) {
+                updateCloudSyncUI('synced', 'Updated from another device');
+              }
+            },
+            (err) => {
+              console.error('RTDB listener error:', err);
+              cloudConnected = false;
+              updateCloudSyncUI('error', err.message || 'Realtime Database permission error');
+            }
+          );
+        } else {
+          // ---- MODE B: Cloud Firestore (with long-polling for reliable connections) ----
+          cloudMode = 'firestore';
+          cloudDb = fbApp.firestore();
+          try {
+            cloudDb.settings({ experimentalForceLongPolling: true, merge: true });
+          } catch (_) {}
+
+          cloudDocRef = cloudDb.collection('verdant_sync').doc(docId);
+
+          const initialSnap = await cloudDocRef.get();
+          if (initialSnap.exists && initialSnap.data()) {
+            applyRemotePayload(initialSnap.data());
+          } else {
+            await pushStateToCloudNow();
+          }
+
+          cloudUnsubscribe = cloudDocRef.onSnapshot(
+            (snap) => {
+              if (!snap.exists) return;
+              const remote = snap.data();
+              if (!remote) return;
+              if (remote.clientId === CLIENT_ID) {
+                updateCloudSyncUI('synced', `Firestore • ${settings.firebaseConfig.projectId}`);
+                return;
+              }
+              if (applyRemotePayload(remote)) {
+                updateCloudSyncUI('synced', 'Updated from another device');
+              }
+            },
+            (err) => {
+              console.error('Firestore snapshot error:', err);
+              cloudConnected = false;
+              updateCloudSyncUI('error', err.message || 'Firestore permission or network error');
+            }
+          );
+        }
+
+        cloudConnected = true;
+        updateCloudSyncUI(
+          'synced',
+          `${cloudMode === 'rtdb' ? 'Realtime DB' : 'Firestore'} • ${settings.firebaseConfig.projectId}`
+        );
+        if (showFeedback) {
+          showToast('Real-time Cloud Sync connected!');
+          closeModal('modal-cloud-sync');
+        }
+      } catch (err) {
+        console.error('Cloud Sync connection error:', err);
+        cloudConnected = false;
+        let friendlyErr = err.message || 'Could not connect to Firebase';
+        if (/permission_denied|missing or insufficient permissions/i.test(friendlyErr)) {
+          friendlyErr = 'Permission denied. Set your Firebase database Rules to allow read & write.';
+        } else if (/offline/i.test(friendlyErr)) {
+          friendlyErr = 'Database unreachable. Make sure you created the database in Firebase Console & are online.';
+        }
+        updateCloudSyncUI('error', friendlyErr);
+        if (showFeedback) showToast('Connection failed. Check your Firebase database & rules.', 'error');
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!cloudConnected) return;
+      clearTimeout(cloudPushTimer);
+      updateCloudSyncUI('syncing', 'Saving changes...');
+      cloudPushTimer = setTimeout(() => {
+        pushStateToCloudNow();
+      }, 350);
+    }
+
+    async function pushStateToCloudNow() {
+      const envelope = buildSyncEnvelope();
+      try {
+        if (cloudMode === 'rtdb' && cloudRtdbRef) {
+          await cloudRtdbRef.set({
+            clientId: envelope.clientId,
+            updatedAt: envelope.updatedAt,
+            payloadJson: envelope.payloadJson,
+          });
+          updateCloudSyncUI('synced');
+        } else if (cloudMode === 'firestore' && cloudDocRef) {
+          await cloudDocRef.set({
+            clientId: envelope.clientId,
+            updatedAt: envelope.updatedAt,
+            payload: envelope.payload,
+          });
+          updateCloudSyncUI('synced');
+        }
+      } catch (err) {
+        console.error('Cloud push failed:', err);
+        updateCloudSyncUI('error', err.message || 'Could not save to cloud');
+      }
+    }
+
+    async function forcePushToCloud() {
+      if (!cloudConnected) return;
+      updateCloudSyncUI('syncing', 'Pushing local data...');
+      await pushStateToCloudNow();
+      showToast('Local data pushed to cloud!');
+    }
+
+    async function forcePullFromCloud() {
+      if (!cloudConnected) return;
+      try {
+        updateCloudSyncUI('syncing', 'Pulling from cloud...');
+        let remote = null;
+        if (cloudMode === 'rtdb' && cloudRtdbRef) {
+          const snap = await cloudRtdbRef.once('value');
+          remote = snap.val();
+        } else if (cloudMode === 'firestore' && cloudDocRef) {
+          const snap = await cloudDocRef.get();
+          remote = snap.exists ? snap.data() : null;
+        }
+
+        if (remote && applyRemotePayload(remote)) {
+          updateCloudSyncUI('synced', 'Pulled latest cloud data');
+          showToast('Latest cloud data restored!');
+        } else {
+          showToast('No cloud data found for this Sync Key yet.', 'info');
+          updateCloudSyncUI('synced');
+        }
+      } catch (err) {
+        console.error('Cloud pull failed:', err);
+        updateCloudSyncUI('error', err.message || 'Pull failed');
+        showToast('Could not pull from cloud.', 'error');
+      }
+    }
+
+    function disconnectCloudSync() {
+      cleanupCloudListeners();
+      cloudConnected = false;
+      localStorage.removeItem(CLOUD_CFG_STORAGE_KEY);
+      updateCloudSyncUI('local');
+      closeModal('modal-cloud-sync');
+      showToast('Cloud Sync disconnected. Switched to local mode.', 'info');
+    }
+
+    /* =========================================================================
+       9. BACKUP (EXPORT / IMPORT), PDF REPORT, RESET DATA & MASTER RENDER
+    ========================================================================= */
+    let pendingImportState = null;
+
+    function openPdfExportModal() {
+      setPdfPreset('month');
+      openModal('modal-export-pdf');
+    }
+
+    function setPdfPreset(preset) {
+      let startISO = TODAY_ISO;
+      let endISO = TODAY_ISO;
+
+      if (preset === 'week') {
+        const week = getWeekDatesByOffset(0);
+        startISO = week[0].iso;
+        endISO = week[6].iso;
+      } else if (preset === 'month') {
+        const monthDays = getMonthDatesByOffset(0);
+        startISO = monthDays[0].iso;
+        endISO = monthDays[monthDays.length - 1].iso;
+      } else if (preset === 'last30') {
+        const start = new Date(todayObj);
+        start.setDate(start.getDate() - 29);
+        startISO = formatDateISO(start);
+        endISO = TODAY_ISO;
+      }
+
+      document.getElementById('pdf-start-date').value = startISO;
+      document.getElementById('pdf-end-date').value = endISO;
+
+      document.querySelectorAll('.pdf-preset-btn').forEach(btn => {
+        const active = btn.dataset.pdfPreset === preset;
+        btn.className = active
+          ? 'pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-royal-800 bg-royal-800 text-white transition-colors'
+          : 'pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-borderSoft bg-royal-50 text-ink-900 hover:bg-royal-100 transition-colors';
+      });
+    }
+
+    function getDatesBetweenISO(startISO, endISO) {
+      const dates = [];
+      const [sy, sm, sd] = startISO.split('-').map(Number);
+      const [ey, em, ed] = endISO.split('-').map(Number);
+      const cur = new Date(sy, sm - 1, sd);
+      const end = new Date(ey, em - 1, ed);
+      while (cur <= end && dates.length < 366) {
+        dates.push(formatDateISO(cur));
+        cur.setDate(cur.getDate() + 1);
+      }
+      return dates;
+    }
+
+    function handleExportDashboardPdf(e) {
+      e.preventDefault();
+      const startISO = document.getElementById('pdf-start-date').value;
+      const endISO = document.getElementById('pdf-end-date').value;
+
+      if (!startISO || !endISO || startISO > endISO) {
+        showToast('Please select a valid date range (Start must be before End).', 'error');
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF library could not load. Check your internet connection.', 'error');
+        return;
+      }
+
+      try {
+        const incCharts = document.getElementById('pdf-inc-charts').checked;
+        const incHabits = document.getElementById('pdf-inc-habits').checked;
+        const incTasks = document.getElementById('pdf-inc-tasks').checked;
+        const incFinance = document.getElementById('pdf-inc-finance').checked;
+
+        const periodDates = getDatesBetweenISO(startISO, endISO);
+        const totalDays = periodDates.length || 1;
+        const periodSet = new Set(periodDates);
+
+        const habitRows = state.habits.map(h => {
+          const doneInPeriod = (h.completedDates || []).filter(d => periodSet.has(d)).length;
+          const pct = Math.round((doneInPeriod / totalDays) * 100);
+          return [h.name, h.category, `${doneInPeriod} / ${totalDays}`, `${pct}%`, `${calculateHabitStreak(h)}d`];
+        });
+        const avgHabitPct = state.habits.length
+          ? Math.round(
+              state.habits.reduce((acc, h) => {
+                const done = (h.completedDates || []).filter(d => periodSet.has(d)).length;
+                return acc + (done / totalDays) * 100;
+              }, 0) / state.habits.length
+            )
+          : 0;
+
+        const periodTasks = state.tasks.filter(t => {
+          const effDate = getEffectiveTaskDate(t);
+          return effDate >= startISO && effDate <= endISO;
+        });
+        const tasksToReport = periodTasks.length ? periodTasks : state.tasks;
+        const tasksDoneCount = tasksToReport.filter(t => t.completed).length;
+
+        const monthKeys = [...new Set(periodDates.map(d => d.slice(0, 7)))];
+        let periodPlannedIncome = 0;
+        let periodExtraIncome = 0;
+        let periodSpent = 0;
+        const periodTransactions = [];
+        const categoryNamesById = {};
+
+        monthKeys.forEach(mk => {
+          const fin = state.financeByMonth[mk];
+          if (!fin) return;
+          periodPlannedIncome += Number(fin.plannedIncome || 0);
+          (fin.categories || []).forEach(c => { categoryNamesById[c.id] = c.name; });
+          (fin.transactions || []).forEach(tx => {
+            if (tx.date >= startISO && tx.date <= endISO) {
+              periodTransactions.push(tx);
+              if (tx.type === 'income') periodExtraIncome += Number(tx.amount || 0);
+              else periodSpent += Number(tx.amount || 0);
+            }
+          });
+        });
+
+        const totalIncome = periodPlannedIncome + periodExtraIncome;
+        const netBalance = totalIncome - periodSpent;
+        const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+
+        doc.setFillColor(11, 61, 46);
+        doc.rect(0, 0, pageWidth, 34, 'F');
+        doc.setFillColor(201, 162, 39);
+        doc.rect(0, 34, pageWidth, 1.5, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(18);
+        doc.text('VERDANT — Dashboard Report', 14, 16);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(230, 242, 236);
+        doc.text(`Period: ${startISO} to ${endISO} (${totalDays} days)`, 14, 24);
+        doc.text(`Generated: ${TODAY_ISO}`, pageWidth - 14, 24, { align: 'right' });
+
+        let y = 43;
+        const kpis = [
+          { label: 'HABIT CONSISTENCY', value: `${avgHabitPct}%`, sub: `${state.habits.length} habits tracked` },
+          { label: 'TASKS COMPLETED', value: `${tasksDoneCount} / ${tasksToReport.length}`, sub: periodTasks.length ? 'In period' : 'All tasks' },
+          { label: 'PERIOD SPENT', value: formatMoney(periodSpent), sub: `Income: ${formatMoney(totalIncome)}` },
+          { label: 'NET BALANCE', value: formatMoney(netBalance), sub: `${savingsRate}% savings rate` },
+        ];
+
+        const cardGap = 4;
+        const cardW = (pageWidth - 28 - cardGap * 3) / 4;
+        kpis.forEach((k, idx) => {
+          const x = 14 + idx * (cardW + cardGap);
+          doc.setFillColor(244, 247, 245);
+          doc.setDrawColor(224, 234, 228);
+          doc.roundedRect(x, y, cardW, 22, 2.5, 2.5, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7);
+          doc.setTextColor(70, 97, 86);
+          doc.text(k.label, x + 3, y + 6);
+
+          doc.setFontSize(11);
+          doc.setTextColor(11, 61, 46);
+          doc.text(String(k.value), x + 3, y + 13.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7);
+          doc.setTextColor(125, 150, 139);
+          doc.text(String(k.sub), x + 3, y + 19);
+        });
+        y += 29;
+
+        if (incCharts && chartHabitTrend && chartSpendingDoughnut) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(16, 36, 29);
+          doc.text('Visual Analytics Snapshot', 14, y);
+          y += 4;
+
+          try {
+            const habitImg = chartHabitTrend.toBase64Image();
+            const spendImg = chartSpendingDoughnut.toBase64Image();
+            doc.setDrawColor(224, 234, 228);
+            doc.roundedRect(14, y, 108, 52, 2, 2, 'S');
+            doc.addImage(habitImg, 'PNG', 16, y + 2, 104, 48);
+
+            doc.roundedRect(126, y, 70, 52, 2, 2, 'S');
+            doc.addImage(spendImg, 'PNG', 128, y + 2, 66, 48);
+            y += 59;
+          } catch (imgErr) {
+            console.warn('Skipping chart images in PDF:', imgErr);
+          }
+        }
+
+        if (incHabits) {
+          if (y > pageHeight - 40) { doc.addPage(); y = 18; }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(11, 61, 46);
+          doc.text('Daily Habits Performance', 14, y);
+
+          doc.autoTable({
+            startY: y + 3,
+            head: [['Habit', 'Category', 'Completed', 'Rate', 'Streak']],
+            body: habitRows.length ? habitRows : [['No habits recorded', '-', '-', '-', '-']],
+            theme: 'grid',
+            headStyles: { fillColor: [11, 61, 46], textColor: 255, fontSize: 8.5 },
+            bodyStyles: { fontSize: 8.5, textColor: [16, 36, 29] },
+            alternateRowStyles: { fillColor: [244, 247, 245] },
+            margin: { left: 14, right: 14 },
+          });
+          y = doc.lastAutoTable.finalY + 9;
+        }
+
+        if (incTasks) {
+          if (y > pageHeight - 40) { doc.addPage(); y = 18; }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(11, 61, 46);
+          doc.text(periodTasks.length ? 'Tasks in Selected Period' : 'Tasks Overview (All Tasks)', 14, y);
+
+          const taskRows = tasksToReport.map(t => [
+            t.title,
+            t.category,
+            t.priority,
+            t.dueDate,
+            t.completed ? 'Completed' : 'Pending',
+          ]);
+
+          doc.autoTable({
+            startY: y + 3,
+            head: [['Task', 'Category', 'Priority', 'Due Date', 'Status']],
+            body: taskRows.length ? taskRows : [['No tasks found', '-', '-', '-', '-']],
+            theme: 'grid',
+            headStyles: { fillColor: [15, 76, 58], textColor: 255, fontSize: 8.5 },
+            bodyStyles: { fontSize: 8.5, textColor: [16, 36, 29] },
+            alternateRowStyles: { fillColor: [244, 247, 245] },
+            margin: { left: 14, right: 14 },
+          });
+          y = doc.lastAutoTable.finalY + 9;
+        }
+
+        if (incFinance) {
+          if (y > pageHeight - 40) { doc.addPage(); y = 18; }
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(11, 61, 46);
+          doc.text('Transactions in Selected Period (MAD)', 14, y);
+
+          const txRows = periodTransactions
+            .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+            .map(tx => [
+              tx.date,
+              tx.desc,
+              tx.type === 'income' ? 'Income' : (categoryNamesById[tx.categoryId] || 'Uncategorized'),
+              tx.type === 'income' ? `+${formatMoney(tx.amount)}` : `-${formatMoney(tx.amount)}`,
+            ]);
+
+          doc.autoTable({
+            startY: y + 3,
+            head: [['Date', 'Description', 'Category', 'Amount']],
+            body: txRows.length ? txRows : [['-', 'No transactions recorded in this period', '-', '-']],
+            theme: 'grid',
+            headStyles: { fillColor: [11, 61, 46], textColor: 255, fontSize: 8.5 },
+            bodyStyles: { fontSize: 8.5, textColor: [16, 36, 29] },
+            alternateRowStyles: { fillColor: [244, 247, 245] },
+            margin: { left: 14, right: 14 },
+          });
+        }
+
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFontSize(8);
+          doc.setTextColor(125, 150, 139);
+          doc.text(`Verdant Royal Life OS  •  Page ${i} of ${totalPages}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+        }
+
+        doc.save(`verdant-dashboard-${startISO}_to_${endISO}.pdf`);
+        closeModal('modal-export-pdf');
+        showToast('Dashboard PDF report downloaded!');
+      } catch (err) {
+        console.error('PDF export failed:', err);
+        showToast('Failed to generate PDF report.', 'error');
+      }
+    }
+
+    function exportBackup() {
+      try {
+        const payload = {
+          app: 'Verdant',
+          appVersion: '1.0',
+          currency: 'MAD',
+          exportDate: new Date().toISOString(),
+          data: state,
+        };
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `verdant-backup-${TODAY_ISO}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast('Backup downloaded successfully!');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Could not export backup file.', 'error');
+      }
+    }
+
+    function triggerImportBackup() {
+      const input = document.getElementById('import-backup-input');
+      if (input) input.click();
+    }
+
+    function handleImportFileSelect(event) {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedData = parsed && parsed.data ? parsed.data : parsed;
+
+          const isValid =
+            importedData &&
+            Array.isArray(importedData.habits) &&
+            Array.isArray(importedData.tasks) &&
+            importedData.financeByMonth &&
+            typeof importedData.financeByMonth === 'object' &&
+            !Array.isArray(importedData.financeByMonth);
+
+          if (!isValid) {
+            throw new Error('Invalid Verdant backup structure');
+          }
+
+          pendingImportState = importedData;
+          document.getElementById('import-filename-label').textContent = file.name;
+          openModal('modal-import-confirm');
+        } catch (err) {
+          console.error('Import parse error:', err);
+          pendingImportState = null;
+          showToast('Invalid or corrupted backup file. No data was changed.', 'error');
+        } finally {
+          input.value = '';
+        }
+      };
+
+      reader.onerror = () => {
+        input.value = '';
+        showToast('Failed to read the selected file.', 'error');
+      };
+
+      reader.readAsText(file);
+    }
+
+    function cancelImportBackup() {
+      pendingImportState = null;
+      closeModal('modal-import-confirm');
+    }
+
+    function confirmImportBackup() {
+      if (!pendingImportState) {
+        closeModal('modal-import-confirm');
+        return;
+      }
+
+      state = {
+        updatedAt: Date.now(),
+        currentView: pendingImportState.currentView || 'dashboard',
+        selectedMonth: pendingImportState.selectedMonth || CURRENT_MONTH,
+        taskStatusFilter: pendingImportState.taskStatusFilter || 'all',
+        habits: pendingImportState.habits,
+        tasks: pendingImportState.tasks,
+        financeByMonth: pendingImportState.financeByMonth,
+      };
+      pendingImportState = null;
+
+      saveState();
+      closeModal('modal-import-confirm');
+      switchView(state.currentView || 'dashboard');
+      showToast('Backup restored successfully!');
+    }
+
+    function openResetModal() {
+      openModal('modal-reset');
+    }
+
+    function confirmResetData() {
+      state = createStarterState();
+      saveState();
+      closeModal('modal-reset');
+      showToast('Starter data restored!');
+      switchView('dashboard');
+    }
+
+    function renderAll() {
+      renderDashboardView();
+      if (state.currentView === 'habits') renderHabitsView();
+      if (state.currentView === 'tasks') renderTasksView();
+      if (state.currentView === 'finance') renderFinanceView();
+    }
+
+    /* =========================================================================
+       10. INITIALIZATION
+    ========================================================================= */
+    window.onload = function () {
+      const dateEl = document.getElementById('header-date');
+      if (dateEl) {
+        dateEl.textContent = todayObj.toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        });
+      }
+
+      // Close open modals on Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          [
+            'modal-habit',
+            'modal-task',
+            'modal-transaction',
+            'modal-category',
+            'modal-income',
+            'modal-reset',
+            'modal-import-confirm',
+            'modal-export-pdf',
+            'modal-cloud-sync',
+          ].forEach(id => closeModal(id));
+        }
+      });
+
+      switchView(state.currentView || 'dashboard');
+
+      // Auto-connect Cloud Sync if already configured
+      const savedCloud = loadCloudSettings();
+      if (savedCloud) {
+        connectCloudSync(savedCloud, false);
+      } else {
+        updateCloudSyncUI('local');
+      }
+    };
+  </script>
+</body>
+</html>
