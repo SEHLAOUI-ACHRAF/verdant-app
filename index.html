@@ -965,9 +965,13 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-ink-600 mb-1.5">Color</label>
-            <input type="color" id="cat-color-input" value="#16694E"
+            <input type="color" id="cat-color-input" value="#16694E" oninput="syncCategoryColorSwatches(this.value)"
                    class="w-full h-[42px] p-1 rounded-xl border border-borderSoft bg-white cursor-pointer" />
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Quick Color Presets</label>
+          <div id="cat-color-swatches" class="flex flex-wrap items-center gap-2"></div>
         </div>
         <p class="text-[11px] text-ink-600 bg-royal-50 border border-borderSoft rounded-xl px-3 py-2">
           <i class="fa-solid fa-circle-info text-royal-700 mr-1.5"></i>Changes apply to all months automatically. Your logged transactions stay in their own months.
@@ -1210,7 +1214,118 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     /* =========================================================================
-    // Shared default monthly finance plan (categories + planned income)
+       1. CONSTANTS, HELPERS, SHARED FINANCE PLAN & STATE MANAGEMENT
+    ========================================================================= */
+    const STORAGE_KEY = 'verdant_mad_v1';
+    const CLOUD_CFG_STORAGE_KEY = 'verdant_cloud_cfg_v1';
+    // Optional: paste { syncKey: '...', firebaseConfig: { ... } } here for zero-setup auto-connect
+    const DEFAULT_CLOUD_SETTINGS = null;
+    const CLIENT_ID = 'cli_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+
+    const todayObj = new Date();
+
+    // Format a Date object into local YYYY-MM-DD (avoids UTC offset shifts)
+    function formatDateISO(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    const TODAY_ISO = formatDateISO(todayObj);
+    const CURRENT_MONTH = TODAY_ISO.slice(0, 7);
+
+    // Build Monday–Sunday array for the current week
+    function getCurrentWeekDays() {
+      const curr = new Date(todayObj);
+      const day = curr.getDay();
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const monday = new Date(curr);
+      monday.setDate(curr.getDate() + diffToMon);
+
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push({
+          dateObj: d,
+          iso: formatDateISO(d),
+          shortLabel: d.toLocaleDateString('en-US', { weekday: 'short' }),
+          dayNum: d.getDate(),
+          isToday: formatDateISO(d) === TODAY_ISO,
+        });
+      }
+      return days;
+    }
+
+    const WEEK_DAYS = getCurrentWeekDays();
+
+    // Format currency values in MAD (Moroccan Dirham)
+    function formatMoney(amount) {
+      const num = Number(amount || 0);
+      const hasDecimals = Math.abs(num % 1) > 0.001;
+      return (
+        num.toLocaleString('en-US', {
+          minimumFractionDigits: hasDecimals ? 2 : 0,
+          maximumFractionDigits: 2,
+        }) + ' MAD'
+      );
+    }
+
+    // Format YYYY-MM into readable month label (e.g., "December 2026")
+    function formatMonthLabel(monthKey) {
+      if (!monthKey || !monthKey.includes('-')) return monthKey || '';
+      const [y, m] = monthKey.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, 1);
+      return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    // Escape user-provided strings before rendering into HTML
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Curated palette for budget categories (Royal Green, Gold, and clean accents)
+    const DEFAULT_CATEGORY_COLORS = [
+      '#0B3D2E',
+      '#16694E',
+      '#1F8A65',
+      '#27A378',
+      '#C9A227',
+      '#56B895',
+      '#0F766E',
+      '#B45309',
+      '#2563EB',
+      '#7C3AED',
+    ];
+
+    // Normalize any hex string to #RRGGBB so <input type="color"> never falls back to black
+    function normalizeHexColor(color, fallback = '#16694E') {
+      if (typeof color !== 'string') return fallback;
+      const trimmed = color.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toUpperCase();
+      if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+        const [, r, g, b] = trimmed;
+        return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+      }
+      return fallback;
+    }
+
+    // Convert normalized hex color to translucent rgba() for category badges
+    function hexToRgba(hex, alpha = 0.12) {
+      const clean = normalizeHexColor(hex, '#16694E').slice(1);
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // Shared default monthly finance plan (categories + colors + planned income)
     function createDefaultFinancePlan() {
       return {
         plannedIncome: 12000,
@@ -1225,38 +1340,70 @@
       };
     }
 
-    // Ensure targetState.financePlan exists, migrating smoothly from existing monthly data
+    // Ensure targetState.financePlan exists and preserves category colors from existing months
     function ensureSharedFinancePlan(targetState) {
+      const monthMap = targetState.financeByMonth && typeof targetState.financeByMonth === 'object'
+        ? targetState.financeByMonth
+        : {};
+
+      // Index any previously saved category colors by id and lowercase name
+      const savedColorById = {};
+      const savedColorByName = {};
+      Object.values(monthMap).forEach(monthObj => {
+        if (!monthObj || !Array.isArray(monthObj.categories)) return;
+        monthObj.categories.forEach(c => {
+          if (!c || typeof c.color !== 'string' || !c.color.trim()) return;
+          const validColor = normalizeHexColor(c.color, '');
+          if (!validColor) return;
+          if (c.id && !savedColorById[c.id]) savedColorById[c.id] = validColor;
+          if (c.name && !savedColorByName[c.name.trim().toLowerCase()]) {
+            savedColorByName[c.name.trim().toLowerCase()] = validColor;
+          }
+        });
+      });
+
+      const resolveCategoryColor = (cat, idx) => {
+        const direct = normalizeHexColor(cat && cat.color, '');
+        if (direct) return direct;
+        if (cat && cat.id && savedColorById[cat.id]) return savedColorById[cat.id];
+        const lowerName = cat && cat.name ? cat.name.trim().toLowerCase() : '';
+        if (lowerName && savedColorByName[lowerName]) return savedColorByName[lowerName];
+        return DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length];
+      };
+
       if (
         targetState.financePlan &&
         typeof targetState.financePlan === 'object' &&
         Array.isArray(targetState.financePlan.categories)
       ) {
         targetState.financePlan.plannedIncome = Number(targetState.financePlan.plannedIncome || 0);
+        targetState.financePlan.categories = targetState.financePlan.categories.map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          budget: Number(c.budget || 0),
+          color: resolveCategoryColor(c, idx),
+        }));
         return targetState.financePlan;
       }
 
-      const monthMap = targetState.financeByMonth && typeof targetState.financeByMonth === 'object'
-        ? targetState.financeByMonth
-        : {};
       const preferredKeys = [
         targetState.selectedMonth,
         CURRENT_MONTH,
         ...Object.keys(monthMap).sort().reverse(),
       ];
       const sourceKey = preferredKeys.find(
-        k => k && monthMap[k] && Array.isArray(monthMap[k].categories)
+        k => k && monthMap[k] && Array.isArray(monthMap[k].categories) && monthMap[k].categories.length > 0
       );
 
       if (sourceKey) {
         const src = monthMap[sourceKey];
         targetState.financePlan = {
           plannedIncome: Number(src.plannedIncome || 0),
-          categories: src.categories.map(c => ({
+          categories: src.categories.map((c, idx) => ({
             id: c.id,
             name: c.name,
             budget: Number(c.budget || 0),
-            color: c.color || '#16694E',
+            color: resolveCategoryColor(c, idx),
           })),
         };
       } else {
@@ -1265,7 +1412,7 @@
       return targetState.financePlan;
     }
 
-    // Mirror shared categories and planned income into every stored month object
+    // Mirror shared categories (with colors) and planned income into every stored month object
     function syncSharedPlanToAllMonths(targetState = state) {
       const plan = ensureSharedFinancePlan(targetState);
       if (!targetState.financeByMonth || typeof targetState.financeByMonth !== 'object') {
@@ -1275,7 +1422,12 @@
         const fin = targetState.financeByMonth[monthKey];
         if (!fin) return;
         fin.plannedIncome = Number(plan.plannedIncome || 0);
-        fin.categories = plan.categories.map(c => ({ ...c }));
+        fin.categories = plan.categories.map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          budget: Number(c.budget || 0),
+          color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+        }));
       });
     }
 
@@ -1362,19 +1514,29 @@
       }
     }
 
-    // Ensure a month object exists in financeByMonth using the shared finance plan
+    // Ensure a month object exists in financeByMonth using the shared finance plan (preserving colors)
     function getMonthFinance(monthKey) {
       const plan = ensureSharedFinancePlan(state);
       if (!state.financeByMonth[monthKey]) {
         state.financeByMonth[monthKey] = {
           plannedIncome: plan.plannedIncome,
-          categories: plan.categories.map(c => ({ ...c })),
+          categories: plan.categories.map((c, idx) => ({
+            id: c.id,
+            name: c.name,
+            budget: Number(c.budget || 0),
+            color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+          })),
           transactions: [],
         };
-        saveState();
+        saveState(true);
       } else {
         state.financeByMonth[monthKey].plannedIncome = plan.plannedIncome;
-        state.financeByMonth[monthKey].categories = plan.categories.map(c => ({ ...c }));
+        state.financeByMonth[monthKey].categories = plan.categories.map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          budget: Number(c.budget || 0),
+          color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+        }));
       }
       return state.financeByMonth[monthKey];
     }
@@ -1624,7 +1786,7 @@
       document.querySelectorAll('.habit-mode-btn').forEach(btn => {
         const active = btn.dataset.habitMode === habitViewMode;
         btn.className = active
-          ? 'habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-xs'
+          ? 'habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-sm'
           : 'habit-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-900';
       });
 
@@ -1845,7 +2007,7 @@
       document.querySelectorAll('.task-status-btn').forEach(btn => {
         const active = btn.dataset.taskStatus === state.taskStatusFilter;
         btn.className = active
-          ? 'task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-xs'
+          ? 'task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-sm'
           : 'task-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-900';
       });
 
@@ -2023,6 +2185,31 @@
       showToast('Planned monthly income updated for all months!');
     }
 
+    function selectCategoryColor(hex) {
+      const safeHex = normalizeHexColor(hex, '#16694E');
+      const colorInput = document.getElementById('cat-color-input');
+      if (colorInput) colorInput.value = safeHex;
+      syncCategoryColorSwatches(safeHex);
+    }
+
+    function syncCategoryColorSwatches(activeHex) {
+      const wrap = document.getElementById('cat-color-swatches');
+      if (!wrap) return;
+      const current = normalizeHexColor(activeHex, '#16694E').toLowerCase();
+      wrap.innerHTML = DEFAULT_CATEGORY_COLORS.map(hex => {
+        const selected = hex.toLowerCase() === current;
+        return `
+          <button type="button" onclick="selectCategoryColor('${hex}')"
+                  class="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${
+                    selected ? 'border-ink-900 ring-2 ring-royal-500/40 scale-110' : 'border-white shadow-sm'
+                  }"
+                  style="background-color: ${hex}"
+                  title="${hex}"
+                  aria-label="Choose color ${hex}"></button>
+        `;
+      }).join('');
+    }
+
     function openCategoryModal(catId = null) {
       const plan = ensureSharedFinancePlan(state);
       const titleEl = document.getElementById('modal-category-title');
@@ -2032,19 +2219,29 @@
       const colorInput = document.getElementById('cat-color-input');
 
       if (catId) {
-        const cat = plan.categories.find(c => c.id === catId);
+        const catIndex = plan.categories.findIndex(c => c.id === catId);
+        const cat = catIndex > -1 ? plan.categories[catIndex] : null;
         if (!cat) return;
+        const safeColor = normalizeHexColor(cat.color, DEFAULT_CATEGORY_COLORS[catIndex % DEFAULT_CATEGORY_COLORS.length]);
         titleEl.textContent = 'Edit Budget Category';
         idInput.value = cat.id;
         nameInput.value = cat.name;
         limitInput.value = cat.budget;
-        colorInput.value = cat.color || '#16694E';
+        colorInput.value = safeColor;
+        syncCategoryColorSwatches(safeColor);
       } else {
+        const usedColors = new Set(
+          plan.categories.map(c => normalizeHexColor(c.color, '').toLowerCase()).filter(Boolean)
+        );
+        const nextColor =
+          DEFAULT_CATEGORY_COLORS.find(hex => !usedColors.has(hex.toLowerCase())) ||
+          DEFAULT_CATEGORY_COLORS[plan.categories.length % DEFAULT_CATEGORY_COLORS.length];
         titleEl.textContent = 'Add Budget Category';
         idInput.value = '';
         nameInput.value = '';
         limitInput.value = '';
-        colorInput.value = '#16694E';
+        colorInput.value = nextColor;
+        syncCategoryColorSwatches(nextColor);
       }
       openModal('modal-category');
     }
@@ -2055,7 +2252,7 @@
       const editId = document.getElementById('cat-edit-id').value;
       const name = document.getElementById('cat-name-input').value.trim();
       const budget = parseFloat(document.getElementById('cat-limit-input').value);
-      const color = document.getElementById('cat-color-input').value || '#16694E';
+      const color = normalizeHexColor(document.getElementById('cat-color-input').value, '#16694E');
       if (!name || isNaN(budget) || budget <= 0) return;
 
       if (editId) {
@@ -2065,7 +2262,7 @@
           existing.budget = budget;
           existing.color = color;
         }
-        showToast('Category updated for all months!');
+        showToast('Category & color updated for all months!');
       } else {
         plan.categories.push({
           id: 'c_' + Date.now(),
@@ -2089,84 +2286,6 @@
       saveState();
       renderAll();
       showToast('Category removed from all months.', 'info');
-    }
-
-    function handleSaveIncome(e) {
-      e.preventDefault();
-      const val = parseFloat(document.getElementById('income-base-input').value);
-      if (isNaN(val) || val < 0) return;
-      const fin = getMonthFinance(state.selectedMonth);
-      fin.plannedIncome = val;
-      saveState();
-      closeModal('modal-income');
-      renderAll();
-      showToast('Monthly income updated!');
-    }
-
-    function openCategoryModal(catId = null) {
-      const fin = getMonthFinance(state.selectedMonth);
-      const titleEl = document.getElementById('modal-category-title');
-      const idInput = document.getElementById('cat-edit-id');
-      const nameInput = document.getElementById('cat-name-input');
-      const limitInput = document.getElementById('cat-limit-input');
-      const colorInput = document.getElementById('cat-color-input');
-
-      if (catId) {
-        const cat = fin.categories.find(c => c.id === catId);
-        if (!cat) return;
-        titleEl.textContent = 'Edit Budget Category';
-        idInput.value = cat.id;
-        nameInput.value = cat.name;
-        limitInput.value = cat.budget;
-        colorInput.value = cat.color || '#16694E';
-      } else {
-        titleEl.textContent = 'Add Budget Category';
-        idInput.value = '';
-        nameInput.value = '';
-        limitInput.value = '';
-        colorInput.value = '#16694E';
-      }
-      openModal('modal-category');
-    }
-
-    function handleSaveCategory(e) {
-      e.preventDefault();
-      const fin = getMonthFinance(state.selectedMonth);
-      const editId = document.getElementById('cat-edit-id').value;
-      const name = document.getElementById('cat-name-input').value.trim();
-      const budget = parseFloat(document.getElementById('cat-limit-input').value);
-      const color = document.getElementById('cat-color-input').value || '#16694E';
-      if (!name || isNaN(budget) || budget <= 0) return;
-
-      if (editId) {
-        const existing = fin.categories.find(c => c.id === editId);
-        if (existing) {
-          existing.name = name;
-          existing.budget = budget;
-          existing.color = color;
-        }
-        showToast('Category updated!');
-      } else {
-        fin.categories.push({
-          id: 'c_' + Date.now(),
-          name,
-          budget,
-          color,
-        });
-        showToast('Category added!');
-      }
-
-      saveState();
-      closeModal('modal-category');
-      renderAll();
-    }
-
-    function deleteCategory(catId) {
-      const fin = getMonthFinance(state.selectedMonth);
-      fin.categories = fin.categories.filter(c => c.id !== catId);
-      saveState();
-      renderAll();
-      showToast('Category removed.', 'info');
     }
 
     function setTxModalType(type) {
@@ -2261,29 +2380,30 @@
       if (!m.fin.categories.length) {
         catListEl.innerHTML = `<p class="text-xs text-ink-600 text-center py-6">No budget categories yet. Click "Add Category" above.</p>`;
       } else {
-        catListEl.innerHTML = m.fin.categories.map(cat => {
+        catListEl.innerHTML = m.fin.categories.map((cat, idx) => {
+          const catColor = normalizeHexColor(cat.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]);
           const spent = m.spentByCat[cat.id] || 0;
           const pct = cat.budget > 0 ? Math.round((spent / cat.budget) * 100) : 0;
           const barWidth = Math.min(100, pct);
-          let barColor = 'bg-royal-700';
+          let barStyle = `width: ${barWidth}%; background-color: ${escapeHTML(catColor)};`;
           let pctClass = 'text-ink-600';
           if (pct > 100) {
-            barColor = 'bg-red-500';
+            barStyle = `width: ${barWidth}%; background-color: #EF4444;`;
             pctClass = 'text-red-600 font-bold';
           } else if (pct >= 80) {
-            barColor = 'bg-gold-500';
+            barStyle = `width: ${barWidth}%; background-color: #C9A227;`;
             pctClass = 'text-gold-500 font-bold';
           }
 
           return `
-            <div class="p-3.5 rounded-xl bg-royal-50/50 border border-borderSoft">
+            <div class="p-3.5 rounded-xl bg-royal-50/50 border border-borderSoft border-l-4" style="border-left-color: ${escapeHTML(catColor)}">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${escapeHTML(cat.color || '#16694E')}"></span>
+                  <span class="w-3 h-3 rounded-full shrink-0 ring-2 ring-white shadow-sm" style="background-color: ${escapeHTML(catColor)}"></span>
                   <span class="text-sm font-bold text-ink-900 truncate">${escapeHTML(cat.name)}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  <button onclick="openCategoryModal('${cat.id}')" class="text-xs font-semibold text-ink-900 hover:text-royal-700 transition-colors" title="Edit budget limit">
+                  <button onclick="openCategoryModal('${cat.id}')" class="text-xs font-semibold text-ink-900 hover:text-royal-700 transition-colors" title="Edit category, limit & color">
                     ${formatMoney(spent)} <span class="text-ink-400 font-normal">/ ${formatMoney(cat.budget)}</span>
                   </button>
                   <button onclick="deleteCategory('${cat.id}')" class="text-ink-400 hover:text-red-600 p-1" title="Delete category">
@@ -2293,7 +2413,7 @@
               </div>
               <div class="flex items-center gap-2.5">
                 <div class="flex-1 h-2 bg-white rounded-full overflow-hidden border border-borderSoft">
-                  <div class="h-full ${barColor} rounded-full transition-all duration-400" style="width: ${barWidth}%"></div>
+                  <div class="h-full rounded-full transition-all duration-300" style="${barStyle}"></div>
                 </div>
                 <span class="text-xs w-10 text-right ${pctClass}">${pct}%</span>
               </div>
@@ -2334,6 +2454,7 @@
           const isIncome = tx.type === 'income';
           const catObj = tx.categoryId ? catMap[tx.categoryId] : null;
           const catLabel = isIncome ? 'Income' : (catObj ? catObj.name : 'Uncategorized');
+          const catColor = !isIncome && catObj ? normalizeHexColor(catObj.color, '#16694E') : null;
 
           return `
             <tr class="hover:bg-royal-50/40 transition-colors">
@@ -2341,8 +2462,9 @@
               <td class="py-3.5 px-5 font-semibold text-ink-900">${escapeHTML(tx.desc)}</td>
               <td class="py-3.5 px-5">
                 <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                  isIncome ? 'bg-emerald-50 text-emerald-700' : 'bg-royal-50 text-ink-600'
-                }">
+                  isIncome ? 'bg-emerald-50 text-emerald-700' : 'text-ink-900'
+                }" ${catColor ? `style="background-color: ${hexToRgba(catColor, 0.12)}; border: 1px solid ${hexToRgba(catColor, 0.25)};"` : ''}>
+                  ${catColor ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${escapeHTML(catColor)}"></span>` : ''}
                   ${escapeHTML(catLabel)}
                 </span>
               </td>
@@ -2578,7 +2700,7 @@
       document.querySelectorAll('.dash-chart-type-btn').forEach(btn => {
         const active = btn.dataset.chartType === dashHabitChartType;
         btn.className = active
-          ? 'dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-xs'
+          ? 'dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-royal-800 text-white shadow-sm'
           : 'dash-chart-type-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-900';
       });
 
@@ -2718,7 +2840,9 @@
       const activeCats = m.fin.categories.filter(c => (m.spentByCat[c.id] || 0) > 0);
       const labels = activeCats.length ? activeCats.map(c => c.name) : ['No Spending Yet'];
       const data = activeCats.length ? activeCats.map(c => m.spentByCat[c.id]) : [1];
-      const colors = activeCats.length ? activeCats.map(c => c.color || '#16694E') : ['#E0EAE4'];
+      const colors = activeCats.length
+        ? activeCats.map((c, idx) => normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]))
+        : ['#E0EAE4'];
 
       if (chartSpendingDoughnut) chartSpendingDoughnut.destroy();
       chartSpendingDoughnut = new Chart(ctx, {
@@ -2759,6 +2883,9 @@
       const labels = m.fin.categories.map(c => c.name);
       const planned = m.fin.categories.map(c => c.budget);
       const actual = m.fin.categories.map(c => m.spentByCat[c.id] || 0);
+      const actualColors = m.fin.categories.map((c, idx) =>
+        normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length])
+      );
 
       if (chartBudgetVsActual) chartBudgetVsActual.destroy();
       chartBudgetVsActual = new Chart(ctx, {
@@ -2775,7 +2902,7 @@
             {
               label: 'Actual (MAD)',
               data: actual,
-              backgroundColor: '#0F4C3A',
+              backgroundColor: actualColors,
               borderRadius: 6,
             },
           ],
@@ -2786,11 +2913,16 @@
           plugins: {
             legend: {
               position: 'bottom',
-              labels: { boxWidth: 10, padding: 12, color: '#10241D', font: { size: 11, weight: '600' } },
-            },
-            tooltip: {
-              callbacks: {
-                label: (c) => ` ${c.dataset.label}: ${formatMoney(c.parsed.y)}`,
+              labels: {
+                boxWidth: 10,
+                padding: 12,
+                color: '#10241D',
+                font: { size: 11, weight: '600' },
+                generateLabels: (chart) => {
+                  const defaultLabels = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                  if (defaultLabels[1]) defaultLabels[1].fillStyle = '#0F4C3A';
+                  return defaultLabels;
+                },
               },
             },
           },
