@@ -741,12 +741,17 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <!-- Category Budgets List -->
           <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
-            <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center justify-between gap-2 mb-5">
               <div>
                 <h3 class="text-base font-bold text-ink-900">Budget Allocations</h3>
-                <p class="text-xs text-ink-600">Planned budget vs. actual spending per category</p>
+                <p class="text-xs text-ink-600">Shared categories &amp; planned limits across all months</p>
               </div>
-              <span class="text-xs text-ink-400">Click limit to edit</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-royal-50 text-royal-800 border border-borderSoft">
+                  <i class="fa-solid fa-repeat text-[10px]"></i>All months
+                </span>
+                <span class="hidden sm:inline text-xs text-ink-400">Click limit to edit</span>
+              </div>
             </div>
             <div id="budget-categories-list" class="space-y-4"></div>
           </div>
@@ -964,6 +969,9 @@
                    class="w-full h-[42px] p-1 rounded-xl border border-borderSoft bg-white cursor-pointer" />
           </div>
         </div>
+        <p class="text-[11px] text-ink-600 bg-royal-50 border border-borderSoft rounded-xl px-3 py-2">
+          <i class="fa-solid fa-circle-info text-royal-700 mr-1.5"></i>Changes apply to all months automatically. Your logged transactions stay in their own months.
+        </p>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-category')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Category</button>
@@ -984,6 +992,9 @@
           <label class="block text-xs font-semibold text-ink-600 mb-1.5">Base Monthly Income (MAD)</label>
           <input type="number" id="income-base-input" required min="0" step="50"
                  class="w-full px-3.5 py-2.5 rounded-xl border border-borderSoft text-sm focus:outline-none focus:ring-2 focus:ring-royal-600" />
+          <p class="text-[11px] text-ink-600 mt-2">
+            <i class="fa-solid fa-circle-info text-royal-700 mr-1"></i>Applies to all months automatically.
+          </p>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-income')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
@@ -1199,76 +1210,73 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     /* =========================================================================
-       1. CONSTANTS, DATE HELPERS & STORAGE
-    ========================================================================= */
-    const STORAGE_KEY = 'verdant_mad_v1';
-    const CLOUD_CFG_STORAGE_KEY = 'verdant_cloud_cfg_v1';
-    const CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+    // Shared default monthly finance plan (categories + planned income)
+    function createDefaultFinancePlan() {
+      return {
+        plannedIncome: 12000,
+        categories: [
+          { id: 'c1', name: 'Rent / Housing', budget: 3500, color: '#0B3D2E' },
+          { id: 'c2', name: 'Groceries', budget: 2000, color: '#16694E' },
+          { id: 'c3', name: 'Transport', budget: 800, color: '#1F8A65' },
+          { id: 'c4', name: 'Utilities & Internet', budget: 600, color: '#27A378' },
+          { id: 'c5', name: 'Dining & Leisure', budget: 1000, color: '#C9A227' },
+          { id: 'c6', name: 'Savings', budget: 2500, color: '#56B895' },
+        ],
+      };
+    }
 
-    // OPTIONAL: Paste your Firebase config & syncKey here before deploying to Netlify/GitHub Pages
-    // so your laptop and phone connect automatically with zero setup!
-    const DEFAULT_CLOUD_SETTINGS = null;
-
-    const todayObj = new Date();
-    const formatDateISO = (d) => {
-      const yr = d.getFullYear();
-      const mo = String(d.getMonth() + 1).padStart(2, '0');
-      const da = String(d.getDate()).padStart(2, '0');
-      return `${yr}-${mo}-${da}`;
-    };
-    const TODAY_ISO = formatDateISO(todayObj);
-    const CURRENT_MONTH = TODAY_ISO.slice(0, 7); // YYYY-MM
-
-    // Return array of 7 date objects for current week (Mon -> Sun)
-    function getCurrentWeekDates() {
-      const curr = new Date(todayObj);
-      const day = curr.getDay(); // 0 (Sun) to 6 (Sat)
-      const diffToMon = day === 0 ? -6 : 1 - day;
-      const monday = new Date(curr);
-      monday.setDate(curr.getDate() + diffToMon);
-
-      const days = [];
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(monday);
-        d.setDate(monday.getDate() + i);
-        days.push({
-          dateObj: d,
-          iso: formatDateISO(d),
-          shortLabel: d.toLocaleDateString('en-US', { weekday: 'short' }),
-          dayNum: d.getDate(),
-          isToday: formatDateISO(d) === TODAY_ISO,
-        });
+    // Ensure targetState.financePlan exists, migrating smoothly from existing monthly data
+    function ensureSharedFinancePlan(targetState) {
+      if (
+        targetState.financePlan &&
+        typeof targetState.financePlan === 'object' &&
+        Array.isArray(targetState.financePlan.categories)
+      ) {
+        targetState.financePlan.plannedIncome = Number(targetState.financePlan.plannedIncome || 0);
+        return targetState.financePlan;
       }
-      return days;
+
+      const monthMap = targetState.financeByMonth && typeof targetState.financeByMonth === 'object'
+        ? targetState.financeByMonth
+        : {};
+      const preferredKeys = [
+        targetState.selectedMonth,
+        CURRENT_MONTH,
+        ...Object.keys(monthMap).sort().reverse(),
+      ];
+      const sourceKey = preferredKeys.find(
+        k => k && monthMap[k] && Array.isArray(monthMap[k].categories)
+      );
+
+      if (sourceKey) {
+        const src = monthMap[sourceKey];
+        targetState.financePlan = {
+          plannedIncome: Number(src.plannedIncome || 0),
+          categories: src.categories.map(c => ({
+            id: c.id,
+            name: c.name,
+            budget: Number(c.budget || 0),
+            color: c.color || '#16694E',
+          })),
+        };
+      } else {
+        targetState.financePlan = createDefaultFinancePlan();
+      }
+      return targetState.financePlan;
     }
 
-    const WEEK_DAYS = getCurrentWeekDates();
-
-    // Format currency in Moroccan Dirham (MAD)
-    function formatMoney(num) {
-      const val = Number(num) || 0;
-      const formatted = new Intl.NumberFormat('en-US', {
-        minimumFractionDigits: val % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2,
-      }).format(val);
-      return `${formatted} MAD`;
-    }
-
-    // Escape HTML to prevent XSS from user inputs
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    // Format YYYY-MM to readable Month Year
-    function formatMonthLabel(monthKey) {
-      const [y, m] = monthKey.split('-').map(Number);
-      const d = new Date(y, (m || 1) - 1, 1);
-      return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    // Mirror shared categories and planned income into every stored month object
+    function syncSharedPlanToAllMonths(targetState = state) {
+      const plan = ensureSharedFinancePlan(targetState);
+      if (!targetState.financeByMonth || typeof targetState.financeByMonth !== 'object') {
+        targetState.financeByMonth = {};
+      }
+      Object.keys(targetState.financeByMonth).forEach(monthKey => {
+        const fin = targetState.financeByMonth[monthKey];
+        if (!fin) return;
+        fin.plannedIncome = Number(plan.plannedIncome || 0);
+        fin.categories = plan.categories.map(c => ({ ...c }));
+      });
     }
 
     // Default starter state so dashboards look rich immediately
@@ -1276,6 +1284,7 @@
       const m = CURRENT_MONTH;
       const w = WEEK_DAYS.map(d => d.iso);
       const pastDays = w.filter(iso => iso <= TODAY_ISO);
+      const defaultPlan = createDefaultFinancePlan();
 
       return {
         updatedAt: Date.now(),
@@ -1296,17 +1305,14 @@
           { id: 't4', title: 'Schedule annual dental checkup', category: 'Health', priority: 'Low', dueDate: TODAY_ISO, completed: false },
           { id: 't5', title: 'Pay electricity & internet bills', category: 'Finance', priority: 'High', dueDate: TODAY_ISO, completed: true },
         ],
+        financePlan: {
+          plannedIncome: defaultPlan.plannedIncome,
+          categories: defaultPlan.categories.map(c => ({ ...c })),
+        },
         financeByMonth: {
           [m]: {
-            plannedIncome: 12000,
-            categories: [
-              { id: 'c1', name: 'Rent / Housing', budget: 3500, color: '#0B3D2E' },
-              { id: 'c2', name: 'Groceries', budget: 2000, color: '#16694E' },
-              { id: 'c3', name: 'Transport', budget: 800, color: '#1F8A65' },
-              { id: 'c4', name: 'Utilities & Internet', budget: 600, color: '#27A378' },
-              { id: 'c5', name: 'Dining & Leisure', budget: 1000, color: '#C9A227' },
-              { id: 'c6', name: 'Savings', budget: 2500, color: '#56B895' },
-            ],
+            plannedIncome: defaultPlan.plannedIncome,
+            categories: defaultPlan.categories.map(c => ({ ...c })),
             transactions: [
               { id: 'tx1', desc: 'Monthly Apartment Rent', amount: 3500, categoryId: 'c1', type: 'expense', date: `${m}-01` },
               { id: 'tx2', desc: 'Freelance Consulting Bonus', amount: 1500, categoryId: null, type: 'income', date: `${m}-04` },
@@ -1331,6 +1337,8 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.habits && parsed.tasks && parsed.financeByMonth) {
+            ensureSharedFinancePlan(parsed);
+            syncSharedPlanToAllMonths(parsed);
             return parsed;
           }
         }
@@ -1354,16 +1362,19 @@
       }
     }
 
-    // Ensure a month object exists in financeByMonth
+    // Ensure a month object exists in financeByMonth using the shared finance plan
     function getMonthFinance(monthKey) {
+      const plan = ensureSharedFinancePlan(state);
       if (!state.financeByMonth[monthKey]) {
-        const template = createStarterState().financeByMonth[CURRENT_MONTH];
         state.financeByMonth[monthKey] = {
-          plannedIncome: template.plannedIncome,
-          categories: template.categories.map(c => ({ ...c })),
+          plannedIncome: plan.plannedIncome,
+          categories: plan.categories.map(c => ({ ...c })),
           transactions: [],
         };
         saveState();
+      } else {
+        state.financeByMonth[monthKey].plannedIncome = plan.plannedIncome;
+        state.financeByMonth[monthKey].categories = plan.categories.map(c => ({ ...c }));
       }
       return state.financeByMonth[monthKey];
     }
@@ -1994,9 +2005,90 @@
     }
 
     function openIncomeModal() {
-      const fin = getMonthFinance(state.selectedMonth);
-      document.getElementById('income-base-input').value = fin.plannedIncome || 0;
+      const plan = ensureSharedFinancePlan(state);
+      document.getElementById('income-base-input').value = plan.plannedIncome || 0;
       openModal('modal-income');
+    }
+
+    function handleSaveIncome(e) {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('income-base-input').value);
+      if (isNaN(val) || val < 0) return;
+      const plan = ensureSharedFinancePlan(state);
+      plan.plannedIncome = val;
+      syncSharedPlanToAllMonths(state);
+      saveState();
+      closeModal('modal-income');
+      renderAll();
+      showToast('Planned monthly income updated for all months!');
+    }
+
+    function openCategoryModal(catId = null) {
+      const plan = ensureSharedFinancePlan(state);
+      const titleEl = document.getElementById('modal-category-title');
+      const idInput = document.getElementById('cat-edit-id');
+      const nameInput = document.getElementById('cat-name-input');
+      const limitInput = document.getElementById('cat-limit-input');
+      const colorInput = document.getElementById('cat-color-input');
+
+      if (catId) {
+        const cat = plan.categories.find(c => c.id === catId);
+        if (!cat) return;
+        titleEl.textContent = 'Edit Budget Category';
+        idInput.value = cat.id;
+        nameInput.value = cat.name;
+        limitInput.value = cat.budget;
+        colorInput.value = cat.color || '#16694E';
+      } else {
+        titleEl.textContent = 'Add Budget Category';
+        idInput.value = '';
+        nameInput.value = '';
+        limitInput.value = '';
+        colorInput.value = '#16694E';
+      }
+      openModal('modal-category');
+    }
+
+    function handleSaveCategory(e) {
+      e.preventDefault();
+      const plan = ensureSharedFinancePlan(state);
+      const editId = document.getElementById('cat-edit-id').value;
+      const name = document.getElementById('cat-name-input').value.trim();
+      const budget = parseFloat(document.getElementById('cat-limit-input').value);
+      const color = document.getElementById('cat-color-input').value || '#16694E';
+      if (!name || isNaN(budget) || budget <= 0) return;
+
+      if (editId) {
+        const existing = plan.categories.find(c => c.id === editId);
+        if (existing) {
+          existing.name = name;
+          existing.budget = budget;
+          existing.color = color;
+        }
+        showToast('Category updated for all months!');
+      } else {
+        plan.categories.push({
+          id: 'c_' + Date.now(),
+          name,
+          budget,
+          color,
+        });
+        showToast('Category added to all months!');
+      }
+
+      syncSharedPlanToAllMonths(state);
+      saveState();
+      closeModal('modal-category');
+      renderAll();
+    }
+
+    function deleteCategory(catId) {
+      const plan = ensureSharedFinancePlan(state);
+      plan.categories = plan.categories.filter(c => c.id !== catId);
+      syncSharedPlanToAllMonths(state);
+      saveState();
+      renderAll();
+      showToast('Category removed from all months.', 'info');
     }
 
     function handleSaveIncome(e) {
@@ -2151,7 +2243,7 @@
       document.getElementById('fin-kpi-income-sub').textContent =
         m.extraIncome > 0
           ? `${formatMoney(m.fin.plannedIncome)} base + ${formatMoney(m.extraIncome)} extra`
-          : 'Base planned monthly income';
+          : 'Shared planned income (all months)';
 
       document.getElementById('fin-kpi-budgeted').textContent = formatMoney(m.totalBudgeted);
       const unalloc = m.totalIncome - m.totalBudgeted;
@@ -2804,9 +2896,15 @@
         habits: payload.habits,
         tasks: payload.tasks,
         financeByMonth: payload.financeByMonth,
+        financePlan:
+          payload.financePlan && Array.isArray(payload.financePlan.categories)
+            ? payload.financePlan
+            : null,
         selectedMonth: payload.selectedMonth || state.selectedMonth,
         updatedAt: remote.updatedAt || Date.now(),
       };
+      ensureSharedFinancePlan(state);
+      syncSharedPlanToAllMonths(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
       return true;
@@ -2817,6 +2915,7 @@
         selectedMonth: state.selectedMonth,
         habits: state.habits,
         tasks: state.tasks,
+        financePlan: ensureSharedFinancePlan(state),
         financeByMonth: state.financeByMonth,
       };
       return {
@@ -3206,12 +3305,16 @@
         let periodSpent = 0;
         const periodTransactions = [];
         const categoryNamesById = {};
+        const sharedPlan = ensureSharedFinancePlan(state);
+        (sharedPlan.categories || []).forEach(c => { categoryNamesById[c.id] = c.name; });
 
         monthKeys.forEach(mk => {
+          periodPlannedIncome += Number(sharedPlan.plannedIncome || 0);
           const fin = state.financeByMonth[mk];
           if (!fin) return;
-          periodPlannedIncome += Number(fin.plannedIncome || 0);
-          (fin.categories || []).forEach(c => { categoryNamesById[c.id] = c.name; });
+          (fin.categories || []).forEach(c => {
+            if (!categoryNamesById[c.id]) categoryNamesById[c.id] = c.name;
+          });
           (fin.transactions || []).forEach(tx => {
             if (tx.date >= startISO && tx.date <= endISO) {
               periodTransactions.push(tx);
@@ -3487,8 +3590,14 @@
         taskStatusFilter: pendingImportState.taskStatusFilter || 'all',
         habits: pendingImportState.habits,
         tasks: pendingImportState.tasks,
+        financePlan:
+          pendingImportState.financePlan && Array.isArray(pendingImportState.financePlan.categories)
+            ? pendingImportState.financePlan
+            : null,
         financeByMonth: pendingImportState.financeByMonth,
       };
+      ensureSharedFinancePlan(state);
+      syncSharedPlanToAllMonths(state);
       pendingImportState = null;
 
       saveState();
