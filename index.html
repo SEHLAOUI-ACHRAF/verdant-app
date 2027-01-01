@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verdant — Habits, Tasks & Monthly Finance</title>
 
-  <!-- Browser Tab Favicon (Royal Green & Warm Gold Crown) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B3D2E'/%3E%3Crect x='3' y='3' width='58' height='58' rx='13' fill='none' stroke='%23C9A227' stroke-width='2.5' stroke-opacity='0.65'/%3E%3Cpath d='M16 44h32l4-20-11 8-9-14-9 14-11-8 4 20zm2 4h28v3H18v-3z' fill='%23DFB93B'/%3E%3C/svg%3E" />
+  <!-- Browser Tab Favicon (2-Color: Royal Green & Gold) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B3D2E'/%3E%3Cpath d='M15 42h34l4-21-11.5 8.5L32 15l-9.5 14.5L11 21l4 21zM17 46h30v3.5H17V46z' fill='%23DFB93B'/%3E%3C/svg%3E" />
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -151,7 +151,7 @@
       <!-- Brand Header -->
       <div class="px-6 py-6 flex items-center justify-between border-b border-white/10">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-royal-600 to-royal-800 border border-gold-500/40 flex items-center justify-center shadow-md">
+          <div class="w-10 h-10 rounded-xl bg-royal-900 border border-gold-400 flex items-center justify-center">
             <i class="fa-solid fa-crown text-gold-400 text-lg"></i>
           </div>
           <div>
@@ -773,7 +773,7 @@
           <div class="p-5 sm:p-6 border-b border-borderSoft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 class="text-base font-bold text-ink-900">Transactions Log</h3>
-              <p class="text-xs text-ink-600">All income and expenses for the selected month</p>
+              <p class="text-xs text-ink-600">All income and expenses for the selected month — edit or delete anytime</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="tx-filter-type" onchange="renderFinanceView()"
@@ -797,7 +797,7 @@
                   <th class="py-3.5 px-5">Description</th>
                   <th class="py-3.5 px-5">Category</th>
                   <th class="py-3.5 px-5 text-right">Amount</th>
-                  <th class="py-3.5 px-5 text-right">Action</th>
+                  <th class="py-3.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody id="transactions-table-body" class="divide-y divide-borderSoft text-sm"></tbody>
@@ -816,14 +816,15 @@
 
   <!-- ==================== MODALS ==================== -->
 
-  <!-- Modal: Add Habit -->
+  <!-- Modal: Add / Edit Habit -->
   <div id="modal-habit" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
       <div class="flex items-center justify-between mb-5">
-        <h3 class="text-lg font-bold text-ink-900">New Daily Habit</h3>
+        <h3 id="modal-habit-title" class="text-lg font-bold text-ink-900">New Daily Habit</h3>
         <button onclick="closeModal('modal-habit')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form onsubmit="handleAddHabit(event)" class="space-y-4">
+      <form onsubmit="handleSaveHabit(event)" class="space-y-4">
+        <input type="hidden" id="habit-edit-id" value="" />
         <div>
           <label class="block text-xs font-semibold text-ink-600 mb-1.5">Habit Name</label>
           <input type="text" id="habit-name-input" required placeholder="e.g., Morning Meditation (15m)"
@@ -848,20 +849,21 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-habit')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Habit</button>
+          <button type="submit" id="modal-habit-submit-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Habit</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Add Task -->
+  <!-- Modal: Add / Edit Task -->
   <div id="modal-task" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
       <div class="flex items-center justify-between mb-5">
-        <h3 class="text-lg font-bold text-ink-900">New Daily Task</h3>
+        <h3 id="modal-task-title" class="text-lg font-bold text-ink-900">New Daily Task</h3>
         <button onclick="closeModal('modal-task')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form onsubmit="handleAddTask(event)" class="space-y-4">
+      <form onsubmit="handleSaveTask(event)" class="space-y-4">
+        <input type="hidden" id="task-edit-id" value="" />
         <div>
           <label class="block text-xs font-semibold text-ink-600 mb-1.5">Task Title</label>
           <input type="text" id="task-title-input" required placeholder="e.g., Review monthly investment allocation"
@@ -889,20 +891,22 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-task')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Task</button>
+          <button type="submit" id="modal-task-submit-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Task</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Add Transaction -->
+  <!-- Modal: Add / Edit Transaction -->
   <div id="modal-transaction" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
       <div class="flex items-center justify-between mb-5">
-        <h3 class="text-lg font-bold text-ink-900">Log Transaction</h3>
+        <h3 id="modal-tx-title" class="text-lg font-bold text-ink-900">Log Transaction</h3>
         <button onclick="closeModal('modal-transaction')" class="text-ink-400 hover:text-ink-900 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <form onsubmit="handleAddTransaction(event)" class="space-y-4">
+      <form onsubmit="handleSaveTransaction(event)" class="space-y-4">
+        <input type="hidden" id="tx-edit-id" value="" />
+        <input type="hidden" id="tx-edit-month" value="" />
         <div class="grid grid-cols-2 gap-2 p-1 bg-royal-50 rounded-xl border border-borderSoft">
           <button type="button" id="tx-type-expense" onclick="setTxModalType('expense')"
                   class="py-2 rounded-lg text-xs font-bold transition-all bg-royal-800 text-white">Expense</button>
@@ -937,7 +941,7 @@
 
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-transaction')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">Cancel</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Transaction</button>
+          <button type="submit" id="modal-tx-submit-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">Save Transaction</button>
         </div>
       </form>
     </div>
@@ -1743,19 +1747,72 @@
       showToast('Habit removed.', 'info');
     }
 
-    function openHabitModal() {
-      document.getElementById('habit-name-input').value = '';
-      document.getElementById('habit-category-input').value = 'Health';
-      document.getElementById('habit-emoji-input').value = '🌿';
+    // Open habit modal in Add mode (habitId = null) or Edit mode (existing habitId)
+    function openHabitModal(habitId = null) {
+      const titleEl = document.getElementById('modal-habit-title');
+      const submitBtn = document.getElementById('modal-habit-submit-btn');
+      const editIdInput = document.getElementById('habit-edit-id');
+      const nameInput = document.getElementById('habit-name-input');
+      const catSelect = document.getElementById('habit-category-input');
+      const emojiInput = document.getElementById('habit-emoji-input');
+
+      const existingHabit = typeof habitId === 'string' && habitId
+        ? state.habits.find(h => h.id === habitId)
+        : null;
+
+      if (existingHabit) {
+        titleEl.textContent = 'Edit Daily Habit';
+        submitBtn.textContent = 'Update Habit';
+        editIdInput.value = existingHabit.id;
+        nameInput.value = existingHabit.name || '';
+        const catVal = existingHabit.category || 'Health';
+        // Preserve any custom category value that is not in the default dropdown
+        if (![...catSelect.options].some(o => o.value === catVal)) {
+          const opt = document.createElement('option');
+          opt.value = catVal;
+          opt.textContent = catVal;
+          catSelect.appendChild(opt);
+        }
+        catSelect.value = catVal;
+        emojiInput.value = existingHabit.emoji || '🌿';
+      } else {
+        titleEl.textContent = 'New Daily Habit';
+        submitBtn.textContent = 'Save Habit';
+        editIdInput.value = '';
+        nameInput.value = '';
+        catSelect.value = 'Health';
+        emojiInput.value = '🌿';
+      }
+
       openModal('modal-habit');
     }
 
-    function handleAddHabit(e) {
+    // Create a new habit or update an existing one while preserving completion history & streaks
+    function handleSaveHabit(e) {
       e.preventDefault();
+      const editId = document.getElementById('habit-edit-id').value;
       const name = document.getElementById('habit-name-input').value.trim();
       const category = document.getElementById('habit-category-input').value;
       const emoji = document.getElementById('habit-emoji-input').value.trim() || '🌿';
       if (!name) return;
+
+      if (editId) {
+        const existing = state.habits.find(h => h.id === editId);
+        if (!existing) {
+          closeModal('modal-habit');
+          renderAll();
+          showToast('Habit could not be found (it may have been deleted).', 'error');
+          return;
+        }
+        existing.name = name;
+        existing.category = category;
+        existing.emoji = emoji;
+        saveState();
+        closeModal('modal-habit');
+        renderAll();
+        showToast('Habit updated!');
+        return;
+      }
 
       state.habits.push({
         id: 'h_' + Date.now(),
@@ -1811,7 +1868,7 @@
         `).join('')}
         <th class="py-4 px-3 text-center">Streak</th>
         <th class="py-4 px-4 w-36">${isMonth ? 'Monthly %' : 'Weekly %'}</th>
-        <th class="py-4 px-4 text-right">Action</th>
+        <th class="py-4 px-4 text-right">Actions</th>
       `;
 
       if (!state.habits.length) {
@@ -1870,10 +1927,15 @@
                 <span class="text-xs font-bold text-ink-900 w-9 text-right">${periodPct}%</span>
               </div>
             </td>
-            <td class="py-3.5 px-4 text-right">
-              <button onclick="deleteHabit('${habit.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete Habit">
-                <i class="fa-solid fa-trash-can text-xs"></i>
-              </button>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button onclick="openHabitModal('${habit.id}')" class="p-2 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Habit" aria-label="Edit Habit">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+                <button onclick="deleteHabit('${habit.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete Habit" aria-label="Delete Habit">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -1966,22 +2028,74 @@
       showToast('Task deleted.', 'info');
     }
 
-    function openTaskModal() {
-      document.getElementById('task-title-input').value = '';
-      document.getElementById('task-category-input').value = 'Work';
-      document.getElementById('task-priority-input').value = 'Medium';
-      document.getElementById('task-date-input').value =
-        state.currentView === 'tasks' ? selectedTaskDate : dashTaskDate;
+    // Open task modal in Add mode (taskId = null) or Edit mode (existing taskId)
+    function openTaskModal(taskId = null) {
+      const titleEl = document.getElementById('modal-task-title');
+      const submitBtn = document.getElementById('modal-task-submit-btn');
+      const editIdInput = document.getElementById('task-edit-id');
+      const nameInput = document.getElementById('task-title-input');
+      const catInput = document.getElementById('task-category-input');
+      const priorityInput = document.getElementById('task-priority-input');
+      const dateInput = document.getElementById('task-date-input');
+
+      const editingTask = typeof taskId === 'string' && taskId
+        ? state.tasks.find(t => t.id === taskId)
+        : null;
+
+      if (editingTask) {
+        titleEl.textContent = 'Edit Daily Task';
+        submitBtn.textContent = 'Update Task';
+        editIdInput.value = editingTask.id;
+        nameInput.value = editingTask.title || '';
+        catInput.value = editingTask.category || 'General';
+        priorityInput.value = ['High', 'Medium', 'Low'].includes(editingTask.priority) ? editingTask.priority : 'Medium';
+        dateInput.value = editingTask.dueDate || TODAY_ISO;
+      } else {
+        titleEl.textContent = 'New Daily Task';
+        submitBtn.textContent = 'Save Task';
+        editIdInput.value = '';
+        nameInput.value = '';
+        catInput.value = 'Work';
+        priorityInput.value = 'Medium';
+        dateInput.value = state.currentView === 'tasks' ? selectedTaskDate : dashTaskDate;
+      }
+
       openModal('modal-task');
     }
 
-    function handleAddTask(e) {
+    // Create a new task or update an existing one (updating calendar placement if a regular completed task moves)
+    function handleSaveTask(e) {
       e.preventDefault();
+      const editId = document.getElementById('task-edit-id').value;
       const title = document.getElementById('task-title-input').value.trim();
       const category = document.getElementById('task-category-input').value.trim() || 'General';
       const priority = document.getElementById('task-priority-input').value;
       const dueDate = document.getElementById('task-date-input').value || TODAY_ISO;
       if (!title) return;
+
+      if (editId) {
+        const existing = state.tasks.find(t => t.id === editId);
+        if (!existing) {
+          closeModal('modal-task');
+          renderAll();
+          showToast('Task could not be found (it may have been deleted).', 'error');
+          return;
+        }
+        const oldDueDate = existing.dueDate;
+        existing.title = title;
+        existing.category = category;
+        existing.priority = priority;
+        existing.dueDate = dueDate;
+        // Keep pinned carry-over completion date intact, but move non-carry-over completed tasks cleanly
+        if (existing.completed && (!existing.completedDate || existing.completedDate === oldDueDate)) {
+          existing.completedDate = dueDate;
+        }
+        saveState();
+        closeModal('modal-task');
+        renderAll();
+        showToast(dueDate !== oldDueDate ? `Task updated & moved to ${dueDate}!` : 'Task updated!');
+        return;
+      }
 
       state.tasks.unshift({
         id: 't_' + Date.now(),
@@ -2110,9 +2224,14 @@
                 </div>
               </div>
             </div>
-            <button onclick="deleteTask('${task.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0" title="Delete Task">
-              <i class="fa-solid fa-trash-can text-xs"></i>
-            </button>
+            <div class="inline-flex items-center gap-1 shrink-0">
+              <button onclick="openTaskModal('${task.id}')" class="p-2 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Task" aria-label="Edit Task">
+                <i class="fa-solid fa-pen-to-square text-xs"></i>
+              </button>
+              <button onclick="deleteTask('${task.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete Task" aria-label="Delete Task">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -2305,31 +2424,100 @@
       }
     }
 
-    function openTransactionModal() {
+    // Open transaction modal in Add mode (txId = null) or Edit mode (existing txId)
+    function openTransactionModal(txId = null) {
       const fin = getMonthFinance(state.selectedMonth);
       const catSelect = document.getElementById('tx-category-input');
-      catSelect.innerHTML = fin.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');
+      const titleEl = document.getElementById('modal-tx-title');
+      const submitBtn = document.getElementById('modal-tx-submit-btn');
+      const editIdInput = document.getElementById('tx-edit-id');
+      const editMonthInput = document.getElementById('tx-edit-month');
 
-      document.getElementById('tx-desc-input').value = '';
-      document.getElementById('tx-amount-input').value = '';
-      const defaultDate = TODAY_ISO.startsWith(state.selectedMonth) ? TODAY_ISO : `${state.selectedMonth}-01`;
-      document.getElementById('tx-date-input').value = defaultDate;
-      setTxModalType('expense');
+      catSelect.innerHTML = fin.categories.length
+        ? fin.categories.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('')
+        : '<option value="">No categories yet</option>';
+
+      const editingTx = typeof txId === 'string' && txId
+        ? fin.transactions.find(t => t.id === txId)
+        : null;
+
+      if (editingTx) {
+        titleEl.textContent = 'Edit Transaction';
+        submitBtn.textContent = 'Update Transaction';
+        editIdInput.value = editingTx.id;
+        editMonthInput.value = state.selectedMonth;
+        document.getElementById('tx-desc-input').value = editingTx.desc || '';
+        document.getElementById('tx-amount-input').value = editingTx.amount ?? '';
+        document.getElementById('tx-date-input').value = editingTx.date || TODAY_ISO;
+        setTxModalType(editingTx.type === 'income' ? 'income' : 'expense');
+        if (editingTx.type === 'expense' && editingTx.categoryId) {
+          const hasOption = [...catSelect.options].some(o => o.value === editingTx.categoryId);
+          if (hasOption) catSelect.value = editingTx.categoryId;
+        }
+      } else {
+        titleEl.textContent = 'Log Transaction';
+        submitBtn.textContent = 'Save Transaction';
+        editIdInput.value = '';
+        editMonthInput.value = '';
+        document.getElementById('tx-desc-input').value = '';
+        document.getElementById('tx-amount-input').value = '';
+        const defaultDate = TODAY_ISO.startsWith(state.selectedMonth) ? TODAY_ISO : `${state.selectedMonth}-01`;
+        document.getElementById('tx-date-input').value = defaultDate;
+        setTxModalType('expense');
+      }
+
       openModal('modal-transaction');
     }
 
-    function handleAddTransaction(e) {
+    // Create a new transaction or update an existing one (including moving it across months if the date changes)
+    function handleSaveTransaction(e) {
       e.preventDefault();
+      const editId = document.getElementById('tx-edit-id').value;
+      const editMonth = document.getElementById('tx-edit-month').value || state.selectedMonth;
       const type = document.getElementById('tx-type-input').value;
       const desc = document.getElementById('tx-desc-input').value.trim();
       const amount = parseFloat(document.getElementById('tx-amount-input').value);
       const date = document.getElementById('tx-date-input').value || TODAY_ISO;
-      const categoryId = type === 'expense' ? document.getElementById('tx-category-input').value : null;
+      const rawCatId = document.getElementById('tx-category-input').value;
+      const categoryId = type === 'expense' ? (rawCatId || null) : null;
 
       if (!desc || isNaN(amount) || amount <= 0) return;
 
-      const txMonth = date.slice(0, 7);
-      const fin = getMonthFinance(txMonth);
+      const targetMonth = date.slice(0, 7);
+
+      if (editId) {
+        const oldFin = getMonthFinance(editMonth);
+        const oldIndex = oldFin.transactions.findIndex(t => t.id === editId);
+
+        if (oldIndex > -1) {
+          const updatedTx = {
+            ...oldFin.transactions[oldIndex],
+            desc,
+            amount,
+            categoryId,
+            type,
+            date,
+          };
+
+          if (targetMonth === editMonth) {
+            oldFin.transactions[oldIndex] = updatedTx;
+          } else {
+            // Move transaction cleanly to the newly selected month
+            oldFin.transactions.splice(oldIndex, 1);
+            const targetFin = getMonthFinance(targetMonth);
+            targetFin.transactions.unshift(updatedTx);
+          }
+
+          state.selectedMonth = targetMonth;
+          saveState();
+          closeModal('modal-transaction');
+          renderAll();
+          showToast('Transaction updated!');
+          return;
+        }
+      }
+
+      const fin = getMonthFinance(targetMonth);
       fin.transactions.unshift({
         id: 'tx_' + Date.now(),
         desc,
@@ -2339,7 +2527,7 @@
         date,
       });
 
-      state.selectedMonth = txMonth;
+      state.selectedMonth = targetMonth;
       saveState();
       closeModal('modal-transaction');
       renderAll();
@@ -2396,7 +2584,7 @@
           }
 
           return `
-            <div class="p-3.5 rounded-xl bg-royal-50/50 border border-borderSoft border-l-4" style="border-left-color: ${escapeHTML(catColor)}">
+            <div class="p-3.5 rounded-xl bg-royal-50/50 border border-borderSoft">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-3 h-3 rounded-full shrink-0 ring-2 ring-white shadow-sm" style="background-color: ${escapeHTML(catColor)}"></span>
@@ -2471,10 +2659,15 @@
               <td class="py-3.5 px-5 text-right font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-ink-900'}">
                 ${isIncome ? '+' : '-'}${formatMoney(tx.amount)}
               </td>
-              <td class="py-3.5 px-5 text-right">
-                <button onclick="deleteTransaction('${tx.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete transaction">
-                  <i class="fa-solid fa-trash-can text-xs"></i>
-                </button>
+              <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button onclick="openTransactionModal('${tx.id}')" class="p-2 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit transaction" aria-label="Edit transaction">
+                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                  </button>
+                  <button onclick="deleteTransaction('${tx.id}')" class="p-2 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete transaction" aria-label="Delete transaction">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                  </button>
+                </div>
               </td>
             </tr>
           `;
@@ -2544,11 +2737,16 @@
                 <span class="text-base shrink-0">${escapeHTML(h.emoji)}</span>
                 <span class="text-sm font-semibold truncate ${done ? 'task-done-text' : 'text-ink-900'}">${escapeHTML(h.name)}</span>
               </div>
-              <span class="text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                streak > 0 ? 'bg-gold-100 text-gold-500' : 'bg-royal-50 text-ink-400'
-              }">
-                <i class="fa-solid fa-fire text-[10px] mr-0.5"></i>${streak}d
-              </span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${
+                  streak > 0 ? 'bg-gold-100 text-gold-500' : 'bg-royal-50 text-ink-400'
+                }">
+                  <i class="fa-solid fa-fire text-[10px] mr-0.5"></i>${streak}d
+                </span>
+                <button onclick="openHabitModal('${h.id}')" class="p-1.5 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Habit" aria-label="Edit Habit">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+              </div>
             </div>
           `;
         }).join('');
@@ -2606,7 +2804,12 @@
                   }
                 </div>
               </div>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${getPriorityBadgeClass(t.priority)}">${escapeHTML(t.priority)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getPriorityBadgeClass(t.priority)}">${escapeHTML(t.priority)}</span>
+                <button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Task" aria-label="Edit Task">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+              </div>
             </div>
           `;
         }).join('');
