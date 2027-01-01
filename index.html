@@ -136,6 +136,17 @@
       color: #FFFFFF;
       font-size: 11px;
     }
+
+    /* Hide small native month picker icon so the styled calendar button opens the picker */
+    #finance-month-picker {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 0;
+    }
+    #finance-month-picker::-webkit-calendar-picker-indicator {
+      display: none;
+      -webkit-appearance: none;
+    }
   </style>
 </head>
 <body class="antialiased min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
@@ -584,11 +595,11 @@
         <!-- Habit Matrix Card -->
         <div class="bg-white rounded-2xl border border-borderSoft shadow-card overflow-hidden">
           <div class="overflow-x-auto">
-            <table id="habits-matrix-table" class="w-full text-left border-collapse min-w-[720px]">
+            <table id="habits-matrix-table" class="w-full text-left border-separate border-spacing-0 min-w-[780px]">
               <thead>
-                <tr id="habits-table-head-row" class="bg-royal-50/80 border-b border-borderSoft text-xs font-bold uppercase tracking-wider text-ink-600"></tr>
+                <tr id="habits-table-head-row" class="bg-royal-50 text-xs font-bold uppercase tracking-wider text-ink-600"></tr>
               </thead>
-              <tbody id="habits-table-body" class="divide-y divide-borderSoft text-sm"></tbody>
+              <tbody id="habits-table-body" class="text-sm"></tbody>
             </table>
           </div>
           <div id="habits-empty-state" class="hidden p-10 text-center text-ink-600">
@@ -683,11 +694,14 @@
         <!-- Month Selector & Actions Bar -->
         <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-royal-100 text-royal-800 flex items-center justify-center">
+            <button type="button" onclick="openPlanningMonthPicker()"
+                    class="w-10 h-10 rounded-xl bg-royal-100 hover:bg-royal-800 text-royal-800 hover:text-gold-400 flex items-center justify-center transition-all cursor-pointer active:scale-95 focus:outline-none focus:ring-2 focus:ring-royal-600 shrink-0"
+                    title="Change Planning Month" aria-label="Change Planning Month">
               <i class="fa-solid fa-calendar-days"></i>
-            </div>
-            <div>
-              <label for="finance-month-picker" class="block text-xs font-semibold uppercase tracking-wider text-ink-600">Planning Month</label>
+            </button>
+            <div class="cursor-pointer" onclick="openPlanningMonthPicker()">
+              <label for="finance-month-picker" onclick="event.preventDefault(); openPlanningMonthPicker();"
+                     class="block text-xs font-semibold uppercase tracking-wider text-ink-600 cursor-pointer">Planning Month</label>
               <input type="month" id="finance-month-picker" onchange="onMonthChange(this.value)"
                      class="mt-0.5 text-sm font-bold text-ink-900 bg-transparent focus:outline-none cursor-pointer" />
             </div>
@@ -1871,20 +1885,20 @@
       }
 
       tableEl.className = isMonth
-        ? 'w-full text-left border-collapse min-w-[1280px]'
-        : 'w-full text-left border-collapse min-w-[720px]';
+        ? 'w-full text-left border-separate border-spacing-0 min-w-[1440px]'
+        : 'w-full text-left border-separate border-spacing-0 min-w-[780px]';
 
       headRow.innerHTML = `
-        <th class="py-4 px-5 w-60 sticky left-0 z-20 bg-royal-50 border-r border-borderSoft">Habit</th>
+        <th class="py-4 px-4 sm:px-5 w-48 sm:w-56 lg:w-60 min-w-[192px] sm:min-w-[224px] lg:min-w-[240px] sticky left-0 z-20 bg-royal-50 border-r border-b border-borderSoft shadow-[2px_0_6px_-2px_rgba(11,61,46,0.06)] whitespace-nowrap">Habit</th>
         ${days.map(d => `
-          <th class="py-3 ${isMonth ? 'px-1' : 'px-2'} text-center ${d.isToday ? 'text-royal-800 bg-royal-100/80' : ''}">
+          <th class="py-3 ${isMonth ? 'px-1' : 'px-2'} text-center border-b border-borderSoft ${d.isToday ? 'text-royal-800 bg-royal-100/80' : ''}">
             <div class="text-[10px] font-bold">${d.shortLabel}</div>
             <div class="text-[11px] font-semibold ${d.isToday ? 'text-royal-900' : 'opacity-75'}">${d.dayNum}</div>
           </th>
         `).join('')}
-        <th class="py-4 px-3 text-center">Streak</th>
-        <th class="py-4 px-4 w-36">${isMonth ? 'Monthly %' : 'Weekly %'}</th>
-        <th class="py-4 px-4 text-right">Actions</th>
+        <th class="py-4 px-2 w-[84px] min-w-[84px] max-w-[84px] text-center sm:sticky sm:right-[224px] z-20 bg-royal-50 border-b border-borderSoft sm:border-l sm:shadow-[-2px_0_6px_-2px_rgba(11,61,46,0.06)] whitespace-nowrap">Streak</th>
+        <th class="py-4 px-3 w-[136px] min-w-[136px] max-w-[136px] text-left sm:sticky sm:right-[88px] z-20 bg-royal-50 border-b border-borderSoft whitespace-nowrap">${isMonth ? 'Monthly %' : 'Weekly %'}</th>
+        <th class="py-4 px-2 w-[88px] min-w-[88px] max-w-[88px] text-center sm:sticky sm:right-0 z-20 bg-royal-50 border-b border-borderSoft whitespace-nowrap">Actions</th>
       `;
 
       if (!state.habits.length) {
@@ -1901,12 +1915,12 @@
         const streak = calculateHabitStreak(habit);
 
         return `
-          <tr class="hover:bg-royal-50/40 transition-colors">
-            <td class="py-3.5 px-5 sticky left-0 z-10 bg-white border-r border-borderSoft">
+          <tr class="group hover:bg-royal-50/40 transition-colors">
+            <td class="py-3.5 px-4 sm:px-5 w-48 sm:w-56 lg:w-60 min-w-[192px] sm:min-w-[224px] lg:min-w-[240px] sticky left-0 z-10 bg-white group-hover:bg-[#F7FAF8] border-r border-b border-borderSoft group-last:border-b-0 shadow-[2px_0_6px_-2px_rgba(11,61,46,0.06)] transition-colors">
               <div class="flex items-center gap-3">
                 <span class="w-9 h-9 rounded-xl bg-royal-50 border border-borderSoft flex items-center justify-center text-base shrink-0">${escapeHTML(habit.emoji)}</span>
                 <div class="min-w-0">
-                  <div class="font-semibold text-ink-900 truncate max-w-[160px]" title="${escapeHTML(habit.name)}">${escapeHTML(habit.name)}</div>
+                  <div class="font-semibold text-ink-900 truncate max-w-[115px] sm:max-w-[140px] lg:max-w-[160px]" title="${escapeHTML(habit.name)}">${escapeHTML(habit.name)}</div>
                   <div class="text-xs text-ink-600">${escapeHTML(habit.category)}</div>
                 </div>
               </div>
@@ -1914,7 +1928,7 @@
             ${days.map(d => {
               const checked = doneSet.has(d.iso);
               return `
-                <td class="py-3.5 ${isMonth ? 'px-1' : 'px-2'} text-center ${d.isToday ? 'bg-royal-50/70' : ''}">
+                <td class="py-3.5 ${isMonth ? 'px-1' : 'px-2'} text-center border-b border-borderSoft group-last:border-b-0 ${d.isToday ? 'bg-royal-50/70' : ''}">
                   <button onclick="toggleHabitDate('${habit.id}', '${d.iso}')"
                           class="${isMonth ? 'w-7 h-7' : 'w-8 h-8'} rounded-lg inline-flex items-center justify-center transition-all ${
                             checked
@@ -1928,23 +1942,23 @@
                 </td>
               `;
             }).join('')}
-            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+            <td class="py-3.5 px-2 w-[84px] min-w-[84px] max-w-[84px] text-center whitespace-nowrap sm:sticky sm:right-[224px] z-10 bg-white group-hover:bg-[#F7FAF8] border-b border-borderSoft group-last:border-b-0 sm:border-l sm:shadow-[-2px_0_6px_-2px_rgba(11,61,46,0.06)] transition-colors">
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
                 streak > 0 ? 'bg-gold-100 text-gold-500' : 'bg-royal-50 text-ink-400'
               }">
                 <i class="fa-solid fa-fire text-[11px]"></i> ${streak}d
               </span>
             </td>
-            <td class="py-3.5 px-4">
+            <td class="py-3.5 px-3 w-[136px] min-w-[136px] max-w-[136px] sm:sticky sm:right-[88px] z-10 bg-white group-hover:bg-[#F7FAF8] border-b border-borderSoft group-last:border-b-0 transition-colors">
               <div class="flex items-center gap-2">
                 <div class="flex-1 h-2 bg-royal-50 rounded-full overflow-hidden">
                   <div class="h-full bg-royal-700 rounded-full transition-all duration-300" style="width: ${periodPct}%"></div>
                 </div>
-                <span class="text-xs font-bold text-ink-900 w-9 text-right">${periodPct}%</span>
+                <span class="text-xs font-bold text-ink-900 w-9 text-right shrink-0">${periodPct}%</span>
               </div>
             </td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap">
-              <div class="inline-flex items-center justify-end gap-1">
+            <td class="py-3.5 px-2 w-[88px] min-w-[88px] max-w-[88px] text-center whitespace-nowrap sm:sticky sm:right-0 z-10 bg-white group-hover:bg-[#F7FAF8] border-b border-borderSoft group-last:border-b-0 transition-colors">
+              <div class="inline-flex items-center justify-center gap-1">
                 <button onclick="openHabitModal('${habit.id}')" class="p-2 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Habit" aria-label="Edit Habit">
                   <i class="fa-solid fa-pen-to-square text-xs"></i>
                 </button>
@@ -2296,6 +2310,20 @@
       getMonthFinance(newMonth);
       saveState();
       renderAll();
+    }
+
+    // Open the native month picker from the styled calendar icon button or month label
+    function openPlanningMonthPicker() {
+      const input = document.getElementById('finance-month-picker');
+      if (!input) return;
+      try {
+        if (typeof input.showPicker === 'function') {
+          input.showPicker();
+          return;
+        }
+      } catch (_) {}
+      input.focus();
+      input.click();
     }
 
     function openIncomeModal() {
@@ -3514,18 +3542,17 @@
           const snap = await cloudDocRef.get();
           remote = snap.exists ? snap.data() : null;
         }
-
         if (remote && applyRemotePayload(remote)) {
-          updateCloudSyncUI('synced', 'Pulled latest cloud data');
-          showToast('Latest cloud data restored!');
+          updateCloudSyncUI('synced', 'Pulled latest from cloud');
+          showToast('Latest cloud data loaded!');
         } else {
-          showToast('No cloud data found for this Sync Key yet.', 'info');
           updateCloudSyncUI('synced');
+          showToast('No remote data found yet.', 'info');
         }
       } catch (err) {
         console.error('Cloud pull failed:', err);
-        updateCloudSyncUI('error', err.message || 'Pull failed');
-        showToast('Could not pull from cloud.', 'error');
+        updateCloudSyncUI('error', err.message || 'Could not pull from cloud');
+        showToast('Failed to pull from cloud.', 'error');
       }
     }
 
@@ -3534,16 +3561,15 @@
       cloudConnected = false;
       localStorage.removeItem(CLOUD_CFG_STORAGE_KEY);
       updateCloudSyncUI('local');
-      closeModal('modal-cloud-sync');
-      showToast('Cloud Sync disconnected. Switched to local mode.', 'info');
+      showToast('Disconnected from Cloud Sync.', 'info');
     }
 
     /* =========================================================================
-       9. HIGH-QUALITY PERIOD PDF REPORT GENERATOR, BACKUP, RESET & RENDER
+       9. PDF PERIOD REPORT EXPORT, BACKUP & RESET
     ========================================================================= */
     let pendingImportState = null;
 
-    // Verdant Brand RGB Palette for PDF
+    // Exact Verdant palette as [R, G, B] tuples for jsPDF vector drawing
     const PDF_COLORS = {
       royal950: [7, 41, 31],
       royal900: [11, 61, 46],
@@ -3563,13 +3589,185 @@
       redBg: [254, 242, 242],
       redText: [185, 28, 28],
       redBar: [239, 68, 68],
-      amberText: [180, 83, 9],
       amberBg: [255, 251, 235],
+      amberText: [180, 83, 9],
     };
 
-    function openPdfExportModal() {
-      setPdfPreset('month');
-      openModal('modal-export-pdf');
+    // Return inclusive list of local YYYY-MM-DD strings between startISO and endISO
+    function getDatesBetweenISO(startISO, endISO) {
+      const [sy, sm, sd] = startISO.split('-').map(Number);
+      const [ey, em, ed] = endISO.split('-').map(Number);
+      const start = new Date(sy, sm - 1, sd);
+      const end = new Date(ey, em - 1, ed);
+      const dates = [];
+      const cursor = new Date(start);
+      let guard = 0;
+      while (cursor <= end && guard < 3660) {
+        dates.push(formatDateISO(cursor));
+        cursor.setDate(cursor.getDate() + 1);
+        guard++;
+      }
+      return dates;
+    }
+
+    // Format YYYY-MM-DD into a compact readable date for PDF headers (e.g., "Jan 1, 2027")
+    function formatPdfShortDate(iso) {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    // Strip emojis/unsupported glyphs while preserving Latin-1 & French accents for jsPDF Helvetica
+    function sanitizePdfText(text, fallback = '-') {
+      const raw = String(text ?? '')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2013\u2014]/g, '-')
+        .replace(/\u2026/g, '...')
+        .replace(/[^\x20-\x7E\xA0-\xFF]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return raw || fallback;
+    }
+
+    // Draw the flat 2-color Verdant crown icon (Royal Green + Gold) matching the browser favicon
+    function drawPdfCrownLogo(doc, x, y, size) {
+      const s = size / 64;
+      const px = (vx) => x + vx * s;
+      const py = (vy) => y + vy * s;
+
+      doc.setFillColor(...PDF_COLORS.royal900);
+      doc.roundedRect(x, y, size, size, 16 * s, 16 * s, 'F');
+
+      doc.setFillColor(...PDF_COLORS.gold400);
+      doc.moveTo(px(15), py(42));
+      doc.lineTo(px(49), py(42));
+      doc.lineTo(px(53), py(21));
+      doc.lineTo(px(41.5), py(29.5));
+      doc.lineTo(px(32), py(15));
+      doc.lineTo(px(22.5), py(29.5));
+      doc.lineTo(px(11), py(21));
+      doc.close();
+      doc.fill();
+
+      doc.rect(px(17), py(46), 30 * s, 3.5 * s, 'F');
+    }
+
+    // Compute finance totals, prorated budgets, and sorted spending slices strictly within [startISO, endISO]
+    function computePeriodFinanceData(startISO, endISO, periodDates) {
+      const sharedPlan = ensureSharedFinancePlan(state);
+      const cats = (sharedPlan.categories || []).map((c, idx) => ({
+        id: c.id,
+        name: c.name,
+        budget: Number(c.budget || 0),
+        color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+      }));
+      const catMap = Object.fromEntries(cats.map(c => [c.id, c]));
+
+      const daysPerMonth = {};
+      periodDates.forEach(iso => {
+        const mk = iso.slice(0, 7);
+        daysPerMonth[mk] = (daysPerMonth[mk] || 0) + 1;
+      });
+      const monthKeys = Object.keys(daysPerMonth).sort();
+
+      let prorationFactor = 0;
+      let isProrated = false;
+      monthKeys.forEach(mk => {
+        const [yy, mm] = mk.split('-').map(Number);
+        const totalInMonth = new Date(yy, mm, 0).getDate();
+        const selectedInMonth = daysPerMonth[mk];
+        prorationFactor += selectedInMonth / totalInMonth;
+        if (selectedInMonth < totalInMonth) isProrated = true;
+      });
+
+      const seenTxIds = new Set();
+      const transactions = [];
+      monthKeys.forEach(mk => {
+        const fin = state.financeByMonth && state.financeByMonth[mk];
+        if (!fin || !Array.isArray(fin.transactions)) return;
+        fin.transactions.forEach(tx => {
+          if (!tx || !tx.date) return;
+          if (tx.date < startISO || tx.date > endISO) return;
+          if (tx.id && seenTxIds.has(tx.id)) return;
+          if (tx.id) seenTxIds.add(tx.id);
+          transactions.push(tx);
+        });
+      });
+      transactions.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const plannedIncomeTotal = Number(sharedPlan.plannedIncome || 0) * prorationFactor;
+      const extraIncome = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const totalIncome = Math.round((plannedIncomeTotal + extraIncome) * 100) / 100;
+
+      const plannedByCat = {};
+      let totalBudgeted = 0;
+      cats.forEach(c => {
+        const pVal = Math.round(Number(c.budget || 0) * prorationFactor * 100) / 100;
+        plannedByCat[c.id] = pVal;
+        totalBudgeted += pVal;
+      });
+      totalBudgeted = Math.round(totalBudgeted * 100) / 100;
+
+      const spentByCat = {};
+      cats.forEach(c => { spentByCat[c.id] = 0; });
+      let uncategorizedSpent = 0;
+      let totalSpent = 0;
+      transactions.forEach(t => {
+        if (t.type !== 'expense') return;
+        const amt = Number(t.amount || 0);
+        totalSpent += amt;
+        if (t.categoryId && Object.prototype.hasOwnProperty.call(spentByCat, t.categoryId)) {
+          spentByCat[t.categoryId] += amt;
+        } else {
+          uncategorizedSpent += amt;
+        }
+      });
+      totalSpent = Math.round(totalSpent * 100) / 100;
+
+      const spendingSlices = cats
+        .filter(c => (spentByCat[c.id] || 0) > 0)
+        .map(c => ({
+          id: c.id,
+          name: c.name,
+          amount: Math.round(spentByCat[c.id] * 100) / 100,
+          color: c.color,
+        }));
+      if (uncategorizedSpent > 0) {
+        spendingSlices.push({
+          id: '_uncategorized',
+          name: 'Uncategorized',
+          amount: Math.round(uncategorizedSpent * 100) / 100,
+          color: '#7D968B',
+        });
+      }
+      spendingSlices.sort((a, b) => b.amount - a.amount);
+
+      const budgetRemaining = Math.round((totalBudgeted - totalSpent) * 100) / 100;
+      const netBalance = Math.round((totalIncome - totalSpent) * 100) / 100;
+      const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
+
+      return {
+        sharedPlan: { ...sharedPlan, categories: cats },
+        catMap,
+        monthKeys,
+        isProrated,
+        transactions,
+        plannedIncomeTotal,
+        extraIncome,
+        totalIncome,
+        plannedByCat,
+        totalBudgeted,
+        spentByCat,
+        totalSpent,
+        spendingSlices,
+        budgetRemaining,
+        netBalance,
+        savingsRate,
+      };
     }
 
     function setPdfPreset(preset) {
@@ -3579,14 +3777,15 @@
       if (preset === 'week') {
         const week = getWeekDatesByOffset(0);
         startISO = week[0].iso;
-        endISO = week[6].iso;
+        endISO = week[week.length - 1].iso;
       } else if (preset === 'month') {
-        const monthDays = getMonthDatesByOffset(0);
-        startISO = monthDays[0].iso;
-        endISO = monthDays[monthDays.length - 1].iso;
+        const [y, m] = (state.selectedMonth || CURRENT_MONTH).split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        startISO = `${y}-${String(m).padStart(2, '0')}-01`;
+        endISO = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
       } else if (preset === 'last30') {
         const start = new Date(todayObj);
-        start.setDate(start.getDate() - 29);
+        start.setDate(todayObj.getDate() - 29);
         startISO = formatDateISO(start);
         endISO = TODAY_ISO;
       }
@@ -3597,252 +3796,348 @@
       document.querySelectorAll('.pdf-preset-btn').forEach(btn => {
         const active = btn.dataset.pdfPreset === preset;
         btn.className = active
-          ? 'pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-royal-800 bg-royal-800 text-white transition-colors'
+          ? 'pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-royal-800 bg-royal-800 text-white shadow-sm transition-colors'
           : 'pdf-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border border-borderSoft bg-royal-50 text-ink-900 hover:bg-royal-100 transition-colors';
       });
     }
 
-    function getDatesBetweenISO(startISO, endISO) {
-      const dates = [];
-      const [sy, sm, sd] = startISO.split('-').map(Number);
-      const [ey, em, ed] = endISO.split('-').map(Number);
-      const cur = new Date(sy, sm - 1, sd);
-      const end = new Date(ey, em - 1, ed);
-      while (cur <= end && dates.length < 366) {
-        dates.push(formatDateISO(cur));
-        cur.setDate(cur.getDate() + 1);
+    function openPdfExportModal() {
+      setPdfPreset('month');
+      openModal('modal-export-pdf');
+    }
+
+    // Compute nice rounded Y-axis ceiling and tick step for vector bar charts
+    function computeNicePdfYAxis(rawMax) {
+      if (!rawMax || rawMax <= 0) return { yMax: 100, step: 25 };
+      const rough = rawMax / 4;
+      const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+      const frac = rough / pow;
+      let niceFrac = 10;
+      if (frac <= 1) niceFrac = 1;
+      else if (frac <= 2) niceFrac = 2;
+      else if (frac <= 2.5) niceFrac = 2.5;
+      else if (frac <= 3) niceFrac = 3;
+      else if (frac <= 5) niceFrac = 5;
+      const step = niceFrac * pow;
+      return { yMax: step * 4, step };
+    }
+
+    // Draw the Habit Consistency Trend as a 100% crisp vector smooth monotone line chart (exact app match)
+    function drawPdfHabitLineChart(doc, x, y, w, h, periodDates, dailyHabitPct) {
+      const padLeft = 10.2;
+      const padRight = 4.2;
+      const padTop = 3.2;
+      const padBottom = 7.4;
+      const plotX = x + padLeft;
+      const plotY = y + padTop;
+      const plotW = Math.max(10, w - padLeft - padRight);
+      const plotH = Math.max(10, h - padTop - padBottom);
+      const baseY = plotY + plotH;
+
+      // Subtle horizontal gridlines + Y-axis ticks (0%..100%)
+      [0, 25, 50, 75, 100].forEach(val => {
+        const gy = baseY - (val / 100) * plotH;
+        doc.setDrawColor(...(val === 0 ? [208, 222, 214] : PDF_COLORS.border));
+        doc.setLineWidth(val === 0 ? 0.24 : 0.19);
+        doc.line(plotX - 1.1, gy, plotX + plotW, gy);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.9);
+        doc.setTextColor(...PDF_COLORS.ink600);
+        doc.text(`${val}%`, plotX - 1.8, gy + 0.9, { align: 'right' });
+      });
+
+      // Thin left Y-axis spine matching Chart.js
+      doc.setDrawColor(...PDF_COLORS.border);
+      doc.setLineWidth(0.2);
+      doc.line(plotX, plotY, plotX, baseY);
+
+      const n = periodDates.length;
+      if (!n) return;
+
+      const pts = periodDates.map((_, i) => ({
+        x: n === 1 ? plotX + plotW / 2 : plotX + (i / (n - 1)) * plotW,
+        y: baseY - (Math.max(0, Math.min(100, Number(dailyHabitPct[i] || 0))) / 100) * plotH,
+      }));
+
+      // Fritsch-Carlson monotone cubic tangents (exact match to Chart.js cubicInterpolationMode: 'monotone')
+      const tangents = new Array(n).fill(0);
+      if (n >= 3) {
+        const secants = [];
+        for (let i = 0; i < n - 1; i++) {
+          const dx = pts[i + 1].x - pts[i].x;
+          secants.push(dx > 0 ? (pts[i + 1].y - pts[i].y) / dx : 0);
+        }
+        tangents[0] = secants[0];
+        tangents[n - 1] = secants[n - 2];
+        for (let i = 1; i < n - 1; i++) {
+          if (secants[i - 1] * secants[i] <= 0) {
+            tangents[i] = 0;
+          } else {
+            tangents[i] = (secants[i - 1] + secants[i]) / 2;
+          }
+        }
+        for (let i = 0; i < n - 1; i++) {
+          if (Math.abs(secants[i]) < 1e-9) {
+            tangents[i] = 0;
+            tangents[i + 1] = 0;
+          } else {
+            const a = tangents[i] / secants[i];
+            const b = tangents[i + 1] / secants[i];
+            const hyp = Math.hypot(a, b);
+            if (hyp > 3) {
+              const t = 3 / hyp;
+              tangents[i] = t * a * secants[i];
+              tangents[i + 1] = t * b * secants[i];
+            }
+          }
+        }
       }
-      return dates;
+
+      const clampY = (vy) => Math.max(plotY, Math.min(baseY, vy));
+      const traceCurveSegments = () => {
+        if (n === 2) {
+          doc.lineTo(pts[1].x, pts[1].y);
+          return;
+        }
+        for (let i = 0; i < n - 1; i++) {
+          const dx = (pts[i + 1].x - pts[i].x) / 3;
+          const cp1x = pts[i].x + dx;
+          const cp1y = clampY(pts[i].y + tangents[i] * dx);
+          const cp2x = pts[i + 1].x - dx;
+          const cp2y = clampY(pts[i + 1].y - tangents[i + 1] * dx);
+          doc.curveTo(cp1x, cp1y, cp2x, cp2y, pts[i + 1].x, pts[i + 1].y);
+        }
+      };
+
+      // Filled area beneath curve (exact pre-blended #16694E @ 14% on white for universal PDF viewer accuracy)
+      if (n >= 2) {
+        doc.setFillColor(222, 234, 230);
+        doc.moveTo(pts[0].x, baseY);
+        doc.lineTo(pts[0].x, pts[0].y);
+        traceCurveSegments();
+        doc.lineTo(pts[n - 1].x, baseY);
+        doc.close();
+        doc.fill();
+
+        // Royal Green smooth line stroke
+        doc.setDrawColor(...PDF_COLORS.royal800);
+        doc.setLineWidth(n > 20 ? 0.52 : 0.62);
+        doc.setLineCap('round');
+        doc.setLineJoin('round');
+        doc.moveTo(pts[0].x, pts[0].y);
+        traceCurveSegments();
+        doc.stroke();
+        doc.setLineCap('butt');
+        doc.setLineJoin('miter');
+      }
+
+      // Gold data points with crisp white ring border
+      const dotR = n <= 10 ? 1.25 : n <= 20 ? 0.98 : n <= 35 ? 0.76 : 0.52;
+      const ringW = n <= 14 ? 0.44 : 0.3;
+      doc.setFillColor(...PDF_COLORS.gold500);
+      doc.setDrawColor(...PDF_COLORS.white);
+      doc.setLineWidth(ringW);
+      pts.forEach(p => {
+        doc.circle(p.x, p.y, dotR, 'FD');
+      });
+
+      // X-axis date labels (zero overlap across week, month, or custom ranges)
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...PDF_COLORS.ink600);
+      const labelStep = n > 31 ? Math.ceil((n - 1) / 9) : 1;
+      doc.setFontSize(n <= 10 ? 5.9 : n <= 20 ? 5.4 : n <= 31 ? 4.8 : 5.4);
+
+      for (let i = 0; i < n; i++) {
+        const isLast = i === n - 1;
+        if (labelStep > 1 && i % labelStep !== 0 && !isLast) continue;
+        if (labelStep > 1 && !isLast && n - 1 - i < Math.ceil(labelStep * 0.65)) continue;
+
+        const [yy, mm, dd] = periodDates[i].split('-').map(Number);
+        const dt = new Date(yy, mm - 1, dd);
+        let lbl = String(dd);
+        if (n <= 10) {
+          lbl = dt.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+        } else if (n > 31) {
+          lbl = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+        doc.text(lbl, pts[i].x, baseY + 4.3, { align: 'center' });
+      }
     }
 
-    // Strip emojis & unsupported Unicode symbols while preserving ASCII + Latin-1 French accents
-    function sanitizePdfText(str, fallback = '') {
-      const cleaned = String(str ?? '')
-        .replace(/[\u2018\u2019\u201B]/g, "'")
-        .replace(/[\u201C\u201D\u201F]/g, '"')
-        .replace(/[\u2013\u2014\u2212]/g, '-')
-        .replace(/\u2026/g, '...')
-        .replace(/\u00A0/g, ' ')
-        .replace(/\u0153/g, 'oe')
-        .replace(/\u0152/g, 'OE')
-        .replace(/\u20AC/g, 'EUR')
-        .replace(/\u2022/g, '|')
-        .replace(/[^\x20-\x7E\xC0-\xFF]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      return cleaned || fallback;
-    }
+    // Trace & fill a mathematically exact circular pie wedge using cubic Bezier arcs (<=30 deg segments)
+    function drawPdfVectorPieWedge(doc, cx, cy, r, startAngle, endAngle) {
+      const span = endAngle - startAngle;
+      if (span <= 0) return;
+      if (span >= Math.PI * 2 - 1e-4) {
+        doc.circle(cx, cy, r, 'F');
+        return;
+      }
 
-    // Short readable date label for PDF header/subtitles
-    function formatPdfShortDate(iso) {
-      if (!iso || !iso.includes('-')) return iso || '';
-      const [y, m, d] = iso.split('-').map(Number);
-      const dt = new Date(y, (m || 1) - 1, d || 1);
-      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    }
+      const segs = Math.max(1, Math.ceil(span / (Math.PI / 6)));
+      const step = span / segs;
+      const k = (4 / 3) * Math.tan(step / 4);
 
-    // Draw the exact 2-color Verdant crown icon (Royal Green & Gold) using crisp vectors
-    function drawPdfCrownLogo(doc, x, y, size) {
-      const s = size / 64;
-      doc.setFillColor(...PDF_COLORS.royal900);
-      doc.setDrawColor(...PDF_COLORS.gold400);
-      doc.setLineWidth(0.35);
-      doc.roundedRect(x, y, size, size, size * 0.24, size * 0.24, 'FD');
-
-      // Crown polygon matching favicon SVG coordinates
-      doc.setFillColor(...PDF_COLORS.gold400);
-      const pts = [
-        [15, 42],
-        [49, 42],
-        [53, 21],
-        [41.5, 29.5],
-        [32, 15],
-        [22.5, 29.5],
-        [11, 21],
-      ];
-      doc.moveTo(x + pts[0][0] * s, y + pts[0][1] * s);
-      for (let i = 1; i < pts.length; i++) {
-        doc.lineTo(x + pts[i][0] * s, y + pts[i][1] * s);
+      doc.moveTo(cx, cy);
+      doc.lineTo(cx + r * Math.cos(startAngle), cy + r * Math.sin(startAngle));
+      for (let s = 0; s < segs; s++) {
+        const t0 = startAngle + s * step;
+        const t1 = t0 + step;
+        const x0 = cx + r * Math.cos(t0);
+        const y0 = cy + r * Math.sin(t0);
+        const x3 = cx + r * Math.cos(t1);
+        const y3 = cy + r * Math.sin(t1);
+        const cp1x = x0 - k * r * Math.sin(t0);
+        const cp1y = y0 + k * r * Math.cos(t0);
+        const cp2x = x3 + k * r * Math.sin(t1);
+        const cp2y = y3 - k * r * Math.cos(t1);
+        doc.curveTo(cp1x, cp1y, cp2x, cp2y, x3, y3);
       }
       doc.close();
       doc.fill();
-
-      // Crown base bar
-      doc.rect(x + 17 * s, y + 46 * s, 30 * s, 3.6 * s, 'F');
     }
 
-    // Compute accurate finance metrics strictly for [startISO, endISO] (with exact proration for partial months)
-    function computePeriodFinanceData(startISO, endISO, periodDates) {
-      const sharedPlan = ensureSharedFinancePlan(state);
-      const daysPerMonth = {};
-      periodDates.forEach(iso => {
-        const mk = iso.slice(0, 7);
-        daysPerMonth[mk] = (daysPerMonth[mk] || 0) + 1;
-      });
-      const monthKeys = Object.keys(daysPerMonth).sort();
+    // Draw a 100% mathematically perfect circular vector doughnut chart (exact app cutout: 66%)
+    function drawPdfSpendingDoughnut(doc, cx, cy, outerR, slices, totalSpent) {
+      const hasSpending = slices.length > 0 && totalSpent > 0;
 
-      let totalMonthRatio = 0;
-      let isProrated = false;
-      const plannedByCat = {};
-      sharedPlan.categories.forEach(c => { plannedByCat[c.id] = 0; });
-
-      let plannedIncome = 0;
-      let extraIncome = 0;
-      let totalSpent = 0;
-      let uncategorizedSpent = 0;
-      const spentByCat = {};
-      sharedPlan.categories.forEach(c => { spentByCat[c.id] = 0; });
-
-      const catMap = {};
-      sharedPlan.categories.forEach((c, idx) => {
-        catMap[c.id] = {
-          id: c.id,
-          name: c.name,
-          color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
-          budget: Number(c.budget || 0),
-        };
-      });
-
-      const transactions = [];
-
-      monthKeys.forEach(mk => {
-        const [yr, mo] = mk.split('-').map(Number);
-        const daysInMonth = new Date(yr, mo, 0).getDate();
-        const ratio = daysPerMonth[mk] / daysInMonth;
-        totalMonthRatio += ratio;
-        if (Math.abs(ratio - 1) > 0.001) isProrated = true;
-
-        plannedIncome += Number(sharedPlan.plannedIncome || 0) * ratio;
-        sharedPlan.categories.forEach(c => {
-          plannedByCat[c.id] = (plannedByCat[c.id] || 0) + Number(c.budget || 0) * ratio;
+      if (!hasSpending) {
+        doc.setFillColor(...PDF_COLORS.border);
+        doc.circle(cx, cy, outerR, 'F');
+      } else if (slices.length === 1) {
+        doc.setFillColor(...hexToRgb(slices[0].color));
+        doc.circle(cx, cy, outerR, 'F');
+      } else {
+        const startAngles = [];
+        let cursor = -Math.PI / 2; // Start at 12 o'clock, matching Chart.js
+        slices.forEach(s => {
+          const sweep = (s.amount / totalSpent) * Math.PI * 2;
+          doc.setFillColor(...hexToRgb(s.color));
+          drawPdfVectorPieWedge(doc, cx, cy, outerR, cursor, cursor + sweep);
+          startAngles.push(cursor);
+          cursor += sweep;
         });
 
-        const fin = state.financeByMonth[mk];
-        if (!fin) return;
-
-        (fin.categories || []).forEach((c, idx) => {
-          if (!catMap[c.id]) {
-            catMap[c.id] = {
-              id: c.id,
-              name: c.name,
-              color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
-              budget: 0,
-            };
-          }
-        });
-
-        (fin.transactions || []).forEach(tx => {
-          if (tx.date >= startISO && tx.date <= endISO) {
-            transactions.push(tx);
-            const amt = Number(tx.amount || 0);
-            if (tx.type === 'income') {
-              extraIncome += amt;
-            } else {
-              totalSpent += amt;
-              if (tx.categoryId && spentByCat.hasOwnProperty(tx.categoryId)) {
-                spentByCat[tx.categoryId] += amt;
-              } else if (tx.categoryId && catMap[tx.categoryId]) {
-                spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + amt;
-              } else {
-                uncategorizedSpent += amt;
-              }
-            }
-          }
-        });
-      });
-
-      plannedIncome = Math.round(plannedIncome * 100) / 100;
-      let totalBudgeted = 0;
-      Object.keys(plannedByCat).forEach(cid => {
-        plannedByCat[cid] = Math.round(plannedByCat[cid] * 100) / 100;
-        totalBudgeted += plannedByCat[cid];
-      });
-      totalBudgeted = Math.round(totalBudgeted * 100) / 100;
-
-      const totalIncome = plannedIncome + extraIncome;
-      const budgetRemaining = totalBudgeted - totalSpent;
-      const netBalance = totalIncome - totalSpent;
-      const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
-
-      // Build ordered spending breakdown for doughnut chart & vector legend
-      const spendingSlices = sharedPlan.categories
-        .map((c, idx) => ({
-          id: c.id,
-          name: c.name,
-          color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
-          amount: Math.round((spentByCat[c.id] || 0) * 100) / 100,
-        }))
-        .filter(s => s.amount > 0);
-
-      if (uncategorizedSpent > 0) {
-        spendingSlices.push({
-          id: '_uncat',
-          name: 'Uncategorized',
-          color: '#7D968B',
-          amount: Math.round(uncategorizedSpent * 100) / 100,
+        // Uniform crisp white dividers drawn after slices so tiny categories remain vivid
+        const minSweepDeg = Math.min(...slices.map(s => (s.amount / totalSpent) * 360));
+        const dividerW = minSweepDeg < 5 ? 0.32 : 0.48;
+        doc.setDrawColor(...PDF_COLORS.white);
+        doc.setLineWidth(dividerW);
+        doc.setLineCap('butt');
+        startAngles.forEach(ang => {
+          doc.line(
+            cx,
+            cy,
+            cx + (outerR + 0.35) * Math.cos(ang),
+            cy + (outerR + 0.35) * Math.sin(ang)
+          );
         });
       }
-      spendingSlices.sort((a, b) => b.amount - a.amount);
 
-      return {
-        sharedPlan,
-        catMap,
-        monthKeys,
-        isProrated,
-        totalMonthRatio,
-        plannedIncome,
-        extraIncome,
-        totalIncome,
-        totalBudgeted,
-        totalSpent,
-        budgetRemaining,
-        netBalance,
-        savingsRate,
-        plannedByCat,
-        spentByCat,
-        uncategorizedSpent,
-        spendingSlices,
-        transactions: transactions.sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+      // Mathematically exact white inner cutout circle (66% radius ratio)
+      const innerR = outerR * 0.66;
+      doc.setFillColor(...PDF_COLORS.white);
+      doc.circle(cx, cy, innerR, 'F');
+
+      // Crisp centered spending summary inside the ring
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(4.9);
+      doc.setTextColor(...PDF_COLORS.ink600);
+      doc.text('TOTAL SPENT', cx, cy - 1.5, { align: 'center' });
+
+      const totalStr = hasSpending ? formatMoney(totalSpent) : '0 MAD';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(totalStr.length > 12 ? 6.6 : totalStr.length > 9 ? 7.4 : 8.2);
+      doc.setTextColor(...PDF_COLORS.royal900);
+      doc.text(totalStr, cx, cy + 2.4, { align: 'center' });
+    }
+
+    // Draw Planned vs. Actual bar chart as crisp native PDF rounded vector bars
+    function drawPdfPlannedVsActualChart(doc, x, y, w, h, cats, plannedByCat, spentByCat, isProrated) {
+      const padLeft = 12;
+      const padRight = 4;
+      const padTop = 4;
+      const padBottom = 13.5;
+      const plotX = x + padLeft;
+      const plotY = y + padTop;
+      const plotW = Math.max(20, w - padLeft - padRight);
+      const plotH = Math.max(15, h - padTop - padBottom);
+      const baseY = plotY + plotH;
+
+      const rawMax = Math.max(
+        1,
+        ...cats.map(c => Math.max(Number(plannedByCat[c.id] || 0), Number(spentByCat[c.id] || 0)))
+      );
+      const { yMax, step } = computeNicePdfYAxis(rawMax);
+
+      // Horizontal gridlines + Y-axis labels
+      for (let i = 0; i <= 4; i++) {
+        const val = step * i;
+        const gy = baseY - (val / yMax) * plotH;
+        doc.setDrawColor(...(i === 0 ? [208, 222, 214] : PDF_COLORS.border));
+        doc.setLineWidth(i === 0 ? 0.24 : 0.18);
+        doc.line(plotX, gy, plotX + plotW, gy);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.9);
+        doc.setTextColor(...PDF_COLORS.ink600);
+        doc.text(val.toLocaleString('en-US', { maximumFractionDigits: 0 }), plotX - 1.8, gy + 0.9, { align: 'right' });
+      }
+
+      // Grouped vertical rounded bars per category
+      const groupW = plotW / cats.length;
+      const pairMaxW = Math.min(18, groupW * 0.72);
+      const barGap = Math.min(1.1, pairMaxW * 0.12);
+      const barW = Math.max(1.8, (pairMaxW - barGap) / 2);
+
+      const drawTopRoundedBar = (bx, val, rgb) => {
+        if (val <= 0) return;
+        const bh = Math.min(plotH, (val / yMax) * plotH);
+        const by = baseY - bh;
+        const r = Math.min(0.95, barW / 2, bh / 2);
+        doc.setFillColor(...rgb);
+        doc.roundedRect(bx, by, barW, bh, r, r, 'F');
+        if (bh > r) {
+          doc.rect(bx, by + bh - r, barW, r, 'F');
+        }
       };
-    }
 
-    // Render a crisp 3x high-DPI offscreen Chart.js image at exact PDF box aspect ratio
-    async function renderOffscreenChartImage(configBuilder, widthMm, heightMm) {
-      if (typeof Chart === 'undefined') return null;
+      cats.forEach((c, idx) => {
+        const gx = plotX + idx * groupW;
+        const gCenter = gx + groupW / 2;
+        const startBx = gCenter - barW - barGap / 2;
+        const plannedVal = Number(plannedByCat[c.id] || 0);
+        const actualVal = Number(spentByCat[c.id] || 0);
+        const catColor = normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]);
 
-      const cssW = Math.max(180, Math.round(widthMm * 4.4));
-      const cssH = Math.max(120, Math.round(heightMm * 4.4));
+        drawTopRoundedBar(startBx, plannedVal, [197, 214, 204]); // #C5D6CC Planned
+        drawTopRoundedBar(startBx + barW + barGap, actualVal, hexToRgb(catColor));
 
-      const holder = document.createElement('div');
-      holder.style.cssText = `position:fixed;left:-12000px;top:0;width:${cssW}px;height:${cssH}px;background:#FFFFFF;pointer-events:none;`;
-      const canvas = document.createElement('canvas');
-      canvas.width = cssW;
-      canvas.height = cssH;
-      canvas.style.width = `${cssW}px`;
-      canvas.style.height = `${cssH}px`;
-      holder.appendChild(canvas);
-      document.body.appendChild(holder);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(cats.length > 8 ? 5.1 : 5.7);
+        doc.setTextColor(...PDF_COLORS.ink600);
+        doc.text(fitPdfText(doc, c.name, groupW - 1.5), gCenter, baseY + 4.0, { align: 'center' });
+      });
 
-      let chart = null;
-      try {
-        const cfg = configBuilder(cssW, cssH);
-        cfg.options = {
-          ...(cfg.options || {}),
-          responsive: false,
-          maintainAspectRatio: false,
-          animation: false,
-          devicePixelRatio: 3,
-        };
-        chart = new Chart(canvas, cfg);
-        chart.update('none');
-        return chart.toBase64Image('image/png', 1.0);
-      } catch (err) {
-        console.warn('Offscreen PDF chart render failed:', err);
-        return null;
-      } finally {
-        if (chart) chart.destroy();
-        holder.remove();
-      }
+      // Centered bottom legend
+      const legY = baseY + 9.8;
+      const lbl1 = isProrated ? 'Prorated Budget (MAD)' : 'Planned Budget (MAD)';
+      const lbl2 = 'Actual Spent (MAD)';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(6.2);
+      const totalLegW = 3.5 + doc.getTextWidth(lbl1) + 9 + 3.5 + doc.getTextWidth(lbl2);
+      let lx = x + (w - totalLegW) / 2;
+
+      doc.setFillColor(197, 214, 204);
+      doc.roundedRect(lx, legY - 2.1, 2.5, 2.5, 0.5, 0.5, 'F');
+      doc.setTextColor(...PDF_COLORS.ink900);
+      doc.text(lbl1, lx + 3.5, legY);
+
+      lx += 3.5 + doc.getTextWidth(lbl1) + 9;
+      doc.setFillColor(...PDF_COLORS.royal800);
+      doc.roundedRect(lx, legY - 2.1, 2.5, 2.5, 0.5, 0.5, 'F');
+      doc.setTextColor(...PDF_COLORS.ink900);
+      doc.text(lbl2, lx + 3.5, legY);
     }
 
     // Truncate text to fit cleanly inside a given mm width in jsPDF
@@ -4243,7 +4538,7 @@
 
         y += cardH + 5.5;
 
-        // ---- 5. PERIOD ANALYTICS CHARTS (BUILT 100% FROM SELECTED PERIOD DATA!) ----
+        // ---- 5. PERIOD ANALYTICS CHARTS (100% CRISP VECTOR, EXACT MATCH TO APP!) ----
         if (incCharts) {
           const leftW = 109;
           const gapW = 4;
@@ -4251,11 +4546,16 @@
           const visibleSlices = finData.spendingSlices.slice(0, 7);
           const extraSliceCount = Math.max(0, finData.spendingSlices.length - 7);
           const legendRowsCount = visibleSlices.length + (extraSliceCount > 0 ? 1 : 0);
-          const chartRowH = Math.max(78, 52 + Math.max(1, legendRowsCount) * 4.5);
+          const chartRowH = Math.max(76, 54.5 + Math.max(1, legendRowsCount) * 4.3);
+
+          const [sy, sm, sd] = startISO.split('-').map(Number);
+          const [ey, em, ed] = endISO.split('-').map(Number);
+          const isSingleFullMonth =
+            sy === ey && sm === em && sd === 1 && ed === new Date(sy, sm, 0).getDate();
 
           ensureSpace(chartRowH + 2);
 
-          // Left Card: Habit Consistency Trend (STRICTLY periodDates!)
+          // Left Card: Habit Consistency Trend (exact smooth vector line + gold dots)
           doc.setFillColor(...PDF_COLORS.white);
           doc.setDrawColor(...PDF_COLORS.border);
           doc.setLineWidth(0.25);
@@ -4264,90 +4564,43 @@
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(10);
           doc.setTextColor(...PDF_COLORS.ink900);
-          doc.text('Habit Consistency Trend', marginX + 4.5, y + 6.5);
+          doc.text('Habit Consistency Trend', marginX + 4.5, y + 6.4);
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(7.1);
           doc.setTextColor(...PDF_COLORS.ink600);
           doc.text(
             state.habits.length
-              ? `Daily completion % across ${state.habits.length} habits  |  Period avg: ${avgHabitPct}%`
+              ? `Average completion across all habits: ${avgHabitPct}%`
               : 'No habits tracked yet',
             marginX + 4.5,
-            y + 10.6
+            y + 10.4
           );
 
-          const trendImgW = leftW - 7;
-          const trendImgH = chartRowH - 28;
-          const trendUseBar = totalDays <= 7;
-          const trendLabels = periodDates.map(iso => {
-            const [yy, mm, dd] = iso.split('-').map(Number);
-            const dt = new Date(yy, mm - 1, dd);
-            if (totalDays <= 10) {
-              return dt.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
-            }
-            if (totalDays <= 31) {
-              return String(dd);
-            }
-            return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-          });
+          // Top-right badge mirroring the app's Line pill
+          const pillLabel = `Line  •  ${totalDays}d`;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.2);
+          const pillW = doc.getTextWidth(pillLabel) + 5.2;
+          doc.setFillColor(...PDF_COLORS.royal800);
+          doc.roundedRect(marginX + leftW - 4.5 - pillW, y + 3.6, pillW, 5.2, 2.6, 2.6, 'F');
+          doc.setTextColor(...PDF_COLORS.white);
+          doc.text(pillLabel, marginX + leftW - 4.5 - pillW / 2, y + 7.0, { align: 'center' });
 
-          const trendImg = await renderOffscreenChartImage(() => ({
-            type: trendUseBar ? 'bar' : 'line',
-            data: {
-              labels: trendLabels,
-              datasets: [{
-                label: 'Completion %',
-                data: dailyHabitPct,
-                borderColor: '#0F4C3A',
-                backgroundColor: trendUseBar
-                  ? dailyHabitPct.map(v => v >= 80 ? '#0F4C3A' : v >= 40 ? '#1F8A65' : '#C9A227')
-                  : 'rgba(22, 105, 78, 0.14)',
-                borderWidth: trendUseBar ? 0 : 2.6,
-                borderRadius: trendUseBar ? 6 : 0,
-                fill: !trendUseBar,
-                tension: 0.3,
-                cubicInterpolationMode: 'monotone',
-                pointBackgroundColor: '#C9A227',
-                pointBorderColor: '#FFFFFF',
-                pointBorderWidth: 1.8,
-                pointRadius: totalDays > 25 ? 2.6 : 4,
-              }],
-            },
-            options: {
-              layout: { padding: { top: 8, right: 8, bottom: 2, left: 2 } },
-              plugins: { legend: { display: false } },
-              scales: {
-                y: {
-                  min: 0,
-                  max: 100,
-                  ticks: {
-                    stepSize: 25,
-                    callback: (v) => v + '%',
-                    color: '#466156',
-                    font: { family: "'Plus Jakarta Sans', sans-serif", size: 9.5, weight: '600' },
-                  },
-                  grid: { color: '#E0EAE4' },
-                  border: { display: false },
-                },
-                x: {
-                  ticks: {
-                    color: '#466156',
-                    font: { family: "'Plus Jakarta Sans', sans-serif", size: totalDays > 20 ? 8 : 9.5, weight: '600' },
-                    maxRotation: 0,
-                    autoSkip: totalDays > 16,
-                    maxTicksLimit: totalDays > 31 ? 12 : totalDays > 16 ? 16 : 10,
-                  },
-                  grid: { display: false },
-                  border: { color: '#E0EAE4' },
-                },
-              },
-            },
-          }), trendImgW, trendImgH);
+          // Subtle header divider matching the app card
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.18);
+          doc.line(marginX + 4.5, y + 12.6, marginX + leftW - 4.5, y + 12.6);
 
-          if (trendImg) {
-            doc.addImage(trendImg, 'PNG', marginX + 3.5, y + 13, trendImgW, trendImgH, undefined, 'FAST');
-          }
+          drawPdfHabitLineChart(
+            doc,
+            marginX + 3,
+            y + 14,
+            leftW - 6,
+            chartRowH - 28.5,
+            periodDates,
+            dailyHabitPct
+          );
 
           // Bottom Period Stats Strip inside Left Card
           const stripY = y + chartRowH - 12;
@@ -4376,7 +4629,7 @@
             doc.text(sc.v, sx, stripY + 6.7, { align: 'center' });
           });
 
-          // Right Card: Period Spending Doughnut + Crisp Vector Legend
+          // Right Card: Spending Doughnut (100% mathematically perfect vector circle) + Rounded Square Legend
           const rx = marginX + leftW + gapW;
           doc.setFillColor(...PDF_COLORS.white);
           doc.setDrawColor(...PDF_COLORS.border);
@@ -4386,63 +4639,29 @@
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(10);
           doc.setTextColor(...PDF_COLORS.ink900);
-          doc.text('Period Spending', rx + 4.5, y + 6.5);
+          doc.text(isSingleFullMonth ? 'Monthly Spending' : 'Period Spending', rx + 4.5, y + 6.4);
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(7.1);
           doc.setTextColor(...PDF_COLORS.ink600);
           doc.text(
-            finData.totalSpent > 0 ? `Breakdown of ${formatMoney(finData.totalSpent)}` : 'No expenses in this period',
+            isSingleFullMonth
+              ? formatMonthLabel(startISO.slice(0, 7))
+              : finData.totalSpent > 0
+                ? `Breakdown of ${formatMoney(finData.totalSpent)}`
+                : 'No expenses in this period',
             rx + 4.5,
-            y + 10.6
+            y + 10.4
           );
 
           const hasSpending = finData.spendingSlices.length > 0;
-          const dSize = 35;
-          const dImg = await renderOffscreenChartImage(() => ({
-            type: 'doughnut',
-            data: {
-              labels: hasSpending ? finData.spendingSlices.map(s => s.name) : ['No Spending'],
-              datasets: [{
-                data: hasSpending ? finData.spendingSlices.map(s => s.amount) : [1],
-                backgroundColor: hasSpending ? finData.spendingSlices.map(s => s.color) : ['#E0EAE4'],
-                borderWidth: 2,
-                borderColor: '#FFFFFF',
-              }],
-            },
-            options: {
-              cutout: '66%',
-              layout: { padding: 4 },
-              plugins: { legend: { display: false }, tooltip: { enabled: false } },
-            },
-            plugins: [{
-              id: 'verdantCenterText',
-              afterDraw(chart) {
-                const { ctx: c, chartArea } = chart;
-                if (!chartArea) return;
-                const cx = (chartArea.left + chartArea.right) / 2;
-                const cy = (chartArea.top + chartArea.bottom) / 2;
-                c.save();
-                c.textAlign = 'center';
-                c.textBaseline = 'middle';
-                c.fillStyle = '#466156';
-                c.font = "700 8px 'Plus Jakarta Sans', sans-serif";
-                c.fillText('TOTAL SPENT', cx, cy - 8);
-                c.fillStyle = '#0B3D2E';
-                const txt = hasSpending ? formatMoney(finData.totalSpent) : '0 MAD';
-                c.font = `800 ${txt.length > 11 ? '10' : '11.5'}px 'Plus Jakarta Sans', sans-serif`;
-                c.fillText(txt, cx, cy + 5);
-                c.restore();
-              },
-            }],
-          }), dSize, dSize);
+          const doughnutCx = rx + rightW / 2;
+          const doughnutCy = y + 31.2;
+          const doughnutR = 16.8; // 33.6mm exact diameter perfect vector circle
+          drawPdfSpendingDoughnut(doc, doughnutCx, doughnutCy, doughnutR, finData.spendingSlices, finData.totalSpent);
 
-          if (dImg) {
-            doc.addImage(dImg, 'PNG', rx + (rightW - dSize) / 2, y + 13, dSize, dSize, undefined, 'FAST');
-          }
-
-          // Crisp Vector Category Legend below doughnut
-          let ly = y + 51.5;
+          // Crisp Vector Category Legend with rounded square swatches matching app style
+          let ly = y + 52.8;
           if (!hasSpending) {
             doc.setFont('helvetica', 'italic');
             doc.setFontSize(7.2);
@@ -4452,15 +4671,15 @@
             visibleSlices.forEach(s => {
               const pct = finData.totalSpent > 0 ? Math.round((s.amount / finData.totalSpent) * 100) : 0;
               doc.setFillColor(...hexToRgb(s.color));
-              doc.circle(rx + 5.8, ly - 1.1, 1.2, 'F');
+              doc.roundedRect(rx + 4.8, ly - 2.1, 2.2, 2.2, 0.45, 0.45, 'F');
 
               doc.setFont('helvetica', 'bold');
-              doc.setFontSize(6.6);
+              doc.setFontSize(6.5);
               doc.setTextColor(...PDF_COLORS.ink900);
-              doc.text(fitPdfText(doc, s.name, 29), rx + 8.5, ly);
+              doc.text(fitPdfText(doc, s.name, 30), rx + 8.3, ly);
 
               doc.setFont('helvetica', 'normal');
-              doc.setFontSize(6.4);
+              doc.setFontSize(6.3);
               doc.setTextColor(...PDF_COLORS.ink600);
               doc.text(`${formatMoney(s.amount)}  (${pct}%)`, rx + rightW - 4.2, ly, { align: 'right' });
               ly += 4.3;
@@ -4469,11 +4688,11 @@
               const othersAmt = finData.spendingSlices.slice(7).reduce((acc, s) => acc + s.amount, 0);
               const othersPct = finData.totalSpent > 0 ? Math.round((othersAmt / finData.totalSpent) * 100) : 0;
               doc.setFillColor(...PDF_COLORS.ink400);
-              doc.circle(rx + 5.8, ly - 1.1, 1.2, 'F');
+              doc.roundedRect(rx + 4.8, ly - 2.1, 2.2, 2.2, 0.45, 0.45, 'F');
               doc.setFont('helvetica', 'italic');
-              doc.setFontSize(6.4);
+              doc.setFontSize(6.3);
               doc.setTextColor(...PDF_COLORS.ink600);
-              doc.text(`+${extraSliceCount} other categories`, rx + 8.5, ly);
+              doc.text(`+${extraSliceCount} other categories`, rx + 8.3, ly);
               doc.text(`${formatMoney(othersAmt)}  (${othersPct}%)`, rx + rightW - 4.2, ly, { align: 'right' });
             }
           }
@@ -4846,77 +5065,17 @@
             const barCardH = 58;
             doc.roundedRect(marginX, y, contentW, barCardH, 3, 3, 'FD');
 
-            const barImgW = contentW - 8;
-            const barImgH = barCardH - 7;
-            const barImg = await renderOffscreenChartImage(() => ({
-              type: 'bar',
-              data: {
-                labels: cats.map(c => sanitizePdfText(c.name, 'Category')),
-                datasets: [
-                  {
-                    label: finData.isProrated ? 'Prorated Budget (MAD)' : 'Planned Budget (MAD)',
-                    data: cats.map(c => finData.plannedByCat[c.id] || 0),
-                    backgroundColor: '#C5D6CC',
-                    borderRadius: 5,
-                    barPercentage: 0.78,
-                    categoryPercentage: 0.7,
-                  },
-                  {
-                    label: 'Actual Spent (MAD)',
-                    data: cats.map(c => finData.spentByCat[c.id] || 0),
-                    backgroundColor: cats.map((c, idx) =>
-                      normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length])
-                    ),
-                    borderRadius: 5,
-                    barPercentage: 0.78,
-                    categoryPercentage: 0.7,
-                  },
-                ],
-              },
-              options: {
-                layout: { padding: { top: 8, right: 8, bottom: 2, left: 4 } },
-                plugins: {
-                  legend: {
-                    position: 'bottom',
-                    labels: {
-                      boxWidth: 10,
-                      padding: 12,
-                      color: '#10241D',
-                      font: { family: "'Plus Jakarta Sans', sans-serif", size: 9.5, weight: '600' },
-                      generateLabels: (chart) => {
-                        const defs = Chart.defaults.plugins.legend.labels.generateLabels(chart);
-                        if (defs[1]) defs[1].fillStyle = '#0F4C3A';
-                        return defs;
-                      },
-                    },
-                  },
-                },
-                scales: {
-                  y: {
-                    beginAtZero: true,
-                    ticks: {
-                      color: '#466156',
-                      font: { family: "'Plus Jakarta Sans', sans-serif", size: 9, weight: '600' },
-                    },
-                    grid: { color: '#E0EAE4' },
-                    border: { display: false },
-                  },
-                  x: {
-                    ticks: {
-                      color: '#466156',
-                      font: { family: "'Plus Jakarta Sans', sans-serif", size: 8.5, weight: '600' },
-                      maxRotation: cats.length > 6 ? 20 : 0,
-                    },
-                    grid: { display: false },
-                    border: { color: '#E0EAE4' },
-                  },
-                },
-              },
-            }), barImgW, barImgH);
-
-            if (barImg) {
-              doc.addImage(barImg, 'PNG', marginX + 4, y + 3.5, barImgW, barImgH, undefined, 'FAST');
-            }
+            drawPdfPlannedVsActualChart(
+              doc,
+              marginX + 3,
+              y + 2.5,
+              contentW - 6,
+              barCardH - 4,
+              cats,
+              finData.plannedByCat,
+              finData.spentByCat,
+              finData.isProrated
+            );
             y += barCardH + 7;
           }
 
@@ -5096,13 +5255,11 @@
                 doc.circle(data.cell.x + 3.2, data.cell.y + data.cell.height / 2, 1.2, 'F');
               }
               if (data.column.index === 3 && r.isIncome) {
-                doc.setTextColor(21, 128, 61);
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(7.6);
-                doc.rect(data.cell.x + 0.3, data.cell.y + 0.3, data.cell.width - 0.6, data.cell.height - 0.6, 'F');
                 doc.setFillColor(...(data.row.index % 2 === 1 ? PDF_COLORS.royal50 : PDF_COLORS.white));
                 doc.rect(data.cell.x + 0.2, data.cell.y + 0.2, data.cell.width - 0.4, data.cell.height - 0.4, 'F');
                 doc.setTextColor(21, 128, 61);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(7.6);
                 doc.text(r.amountStr, data.cell.x + data.cell.width - 3.5, data.cell.y + data.cell.height / 2 + 1, { align: 'right' });
               }
             },
