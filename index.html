@@ -266,19 +266,25 @@
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-2 sm:gap-2.5">
         <button onclick="openHabitModal()"
-                class="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
-          <i class="fa-solid fa-plus text-royal-700"></i>
+                title="Add Habit" aria-label="Add Habit"
+                class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
+          <i class="fa-solid fa-plus text-royal-700 text-sm"></i>
           <span class="hidden sm:inline">Habit</span>
+          <i class="fa-solid fa-fire-flame-curved text-royal-700 text-sm"></i>
         </button>
         <button onclick="openTaskModal()"
-                class="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
-          <i class="fa-solid fa-plus text-royal-700"></i>
+                title="Add Task" aria-label="Add Task"
+                class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
+          <i class="fa-solid fa-plus text-royal-700 text-sm"></i>
           <span class="hidden sm:inline">Task</span>
+          <i class="fa-solid fa-list-check text-royal-700 text-sm"></i>
         </button>
         <button onclick="openTransactionModal()"
-                class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
-          <i class="fa-solid fa-plus"></i>
+                title="Add Transaction" aria-label="Add Transaction"
+                class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+          <i class="fa-solid fa-plus text-gold-400 text-sm"></i>
           <span>Transaction</span>
+          <i class="fa-solid fa-wallet text-sm"></i>
         </button>
       </div>
     </header>
@@ -1124,7 +1130,7 @@
     </div>
   </div>
 
-  <!-- Modal: Export Dashboard PDF Report -->
+  <!-- Modal: Export Period PDF Report -->
   <div id="modal-export-pdf" class="fixed inset-0 z-50 hidden items-center justify-center bg-royal-950/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-soft border border-borderSoft">
       <div class="flex items-center justify-between mb-4">
@@ -1133,8 +1139,8 @@
             <i class="fa-solid fa-file-pdf text-sm"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-ink-900">Export Dashboard PDF</h3>
-            <p class="text-[11px] text-ink-600">Select a period for your report</p>
+            <h3 class="text-base font-bold text-ink-900">Export Period PDF Report</h3>
+            <p class="text-[11px] text-ink-600">Built directly from the selected period's live data</p>
           </div>
         </div>
         <button onclick="closeModal('modal-export-pdf')" class="text-ink-400 hover:text-ink-900 p-1">
@@ -1177,11 +1183,15 @@
         </div>
 
         <!-- Sections to Include -->
-        <div class="bg-royal-50/70 rounded-xl p-3.5 border border-borderSoft space-y-2">
+        <div class="bg-royal-50/70 rounded-xl p-3.5 border border-borderSoft space-y-2.5">
           <p class="text-[11px] font-bold uppercase tracking-wider text-ink-600">Include in PDF</p>
           <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
             <input type="checkbox" id="pdf-inc-charts" checked class="royal-checkbox" />
-            <span>Dashboard Charts (Habit Trend &amp; Spending)</span>
+            <span>Period Charts (Habit Trend &amp; Spending Doughnut)</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
+            <input type="checkbox" id="pdf-inc-habit-matrix" checked class="royal-checkbox" />
+            <span>Daily Habits Check-in Matrix (&le; 31 days)</span>
           </label>
           <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
             <input type="checkbox" id="pdf-inc-habits" checked class="royal-checkbox" />
@@ -1189,11 +1199,11 @@
           </label>
           <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
             <input type="checkbox" id="pdf-inc-tasks" checked class="royal-checkbox" />
-            <span>Tasks Summary</span>
+            <span>Period Tasks Summary</span>
           </label>
           <label class="flex items-center gap-2.5 text-xs font-semibold text-ink-900 cursor-pointer">
             <input type="checkbox" id="pdf-inc-finance" checked class="royal-checkbox" />
-            <span>Finance Summary &amp; Period Transactions (MAD)</span>
+            <span>Finance Plan, Budgets &amp; Transactions (MAD)</span>
           </label>
         </div>
 
@@ -1202,7 +1212,7 @@
                   class="px-4 py-2.5 rounded-xl text-sm font-semibold text-ink-600 hover:bg-royal-50">
             Cancel
           </button>
-          <button type="submit"
+          <button type="submit" id="pdf-export-submit-btn"
                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-royal-800 hover:bg-royal-700 text-white shadow-sm">
             <i class="fa-solid fa-download text-gold-400"></i>
             <span>Download PDF</span>
@@ -1329,6 +1339,16 @@
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     }
 
+    // Convert normalized hex color to [r, g, b] array for jsPDF
+    function hexToRgb(hex, fallback = '#16694E') {
+      const clean = normalizeHexColor(hex, fallback).slice(1);
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    }
+
     // Shared default monthly finance plan (categories + colors + planned income)
     function createDefaultFinancePlan() {
       return {
@@ -1350,7 +1370,6 @@
         ? targetState.financeByMonth
         : {};
 
-      // Index any previously saved category colors by id and lowercase name
       const savedColorById = {};
       const savedColorByName = {};
       Object.values(monthMap).forEach(monthObj => {
@@ -1747,7 +1766,6 @@
       showToast('Habit removed.', 'info');
     }
 
-    // Open habit modal in Add mode (habitId = null) or Edit mode (existing habitId)
     function openHabitModal(habitId = null) {
       const titleEl = document.getElementById('modal-habit-title');
       const submitBtn = document.getElementById('modal-habit-submit-btn');
@@ -1766,7 +1784,6 @@
         editIdInput.value = existingHabit.id;
         nameInput.value = existingHabit.name || '';
         const catVal = existingHabit.category || 'Health';
-        // Preserve any custom category value that is not in the default dropdown
         if (![...catSelect.options].some(o => o.value === catVal)) {
           const opt = document.createElement('option');
           opt.value = catVal;
@@ -1787,7 +1804,6 @@
       openModal('modal-habit');
     }
 
-    // Create a new habit or update an existing one while preserving completion history & streaks
     function handleSaveHabit(e) {
       e.preventDefault();
       const editId = document.getElementById('habit-edit-id').value;
@@ -2028,7 +2044,6 @@
       showToast('Task deleted.', 'info');
     }
 
-    // Open task modal in Add mode (taskId = null) or Edit mode (existing taskId)
     function openTaskModal(taskId = null) {
       const titleEl = document.getElementById('modal-task-title');
       const submitBtn = document.getElementById('modal-task-submit-btn');
@@ -2063,7 +2078,6 @@
       openModal('modal-task');
     }
 
-    // Create a new task or update an existing one (updating calendar placement if a regular completed task moves)
     function handleSaveTask(e) {
       e.preventDefault();
       const editId = document.getElementById('task-edit-id').value;
@@ -2086,7 +2100,6 @@
         existing.category = category;
         existing.priority = priority;
         existing.dueDate = dueDate;
-        // Keep pinned carry-over completion date intact, but move non-carry-over completed tasks cleanly
         if (existing.completed && (!existing.completedDate || existing.completedDate === oldDueDate)) {
           existing.completedDate = dueDate;
         }
@@ -2424,7 +2437,6 @@
       }
     }
 
-    // Open transaction modal in Add mode (txId = null) or Edit mode (existing txId)
     function openTransactionModal(txId = null) {
       const fin = getMonthFinance(state.selectedMonth);
       const catSelect = document.getElementById('tx-category-input');
@@ -2469,7 +2481,6 @@
       openModal('modal-transaction');
     }
 
-    // Create a new transaction or update an existing one (including moving it across months if the date changes)
     function handleSaveTransaction(e) {
       e.preventDefault();
       const editId = document.getElementById('tx-edit-id').value;
@@ -2502,7 +2513,6 @@
           if (targetMonth === editMonth) {
             oldFin.transactions[oldIndex] = updatedTx;
           } else {
-            // Move transaction cleanly to the newly selected month
             oldFin.transactions.splice(oldIndex, 1);
             const targetFin = getMonthFinance(targetMonth);
             targetFin.transactions.unshift(updatedTx);
@@ -2991,11 +3001,7 @@
           responsive: true,
           maintainAspectRatio: false,
           layout: {
-            padding: {
-              top: 10,
-              right: 10,
-              bottom: 4,
-            },
+            padding: { top: 10, right: 10, bottom: 4 },
           },
           plugins: {
             legend: { display: false },
@@ -3182,7 +3188,6 @@
         .slice(0, 80);
     }
 
-    // Smartly parses pasted JSON or JS `const firebaseConfig = { ... };` including databaseURL
     function parseFirebaseConfigInput(rawText) {
       const text = String(rawText || '').trim();
       try {
@@ -3366,7 +3371,6 @@
         const docId = sanitizeSyncDocId(settings.syncKey);
 
         if (useRtdb) {
-          // ---- MODE A: Firebase Realtime Database (auto-detected via databaseURL) ----
           cloudMode = 'rtdb';
           const rtdb = fbApp.database();
           cloudRtdbRef = rtdb.ref('verdant_sync/' + docId);
@@ -3399,7 +3403,6 @@
             }
           );
         } else {
-          // ---- MODE B: Cloud Firestore (with long-polling for reliable connections) ----
           cloudMode = 'firestore';
           cloudDb = fbApp.firestore();
           try {
@@ -3536,9 +3539,33 @@
     }
 
     /* =========================================================================
-       9. BACKUP (EXPORT / IMPORT), PDF REPORT, RESET DATA & MASTER RENDER
+       9. HIGH-QUALITY PERIOD PDF REPORT GENERATOR, BACKUP, RESET & RENDER
     ========================================================================= */
     let pendingImportState = null;
+
+    // Verdant Brand RGB Palette for PDF
+    const PDF_COLORS = {
+      royal950: [7, 41, 31],
+      royal900: [11, 61, 46],
+      royal800: [15, 76, 58],
+      royal700: [22, 105, 78],
+      royal600: [31, 138, 101],
+      royal100: [230, 242, 236],
+      royal50: [244, 247, 245],
+      gold500: [201, 162, 39],
+      gold400: [223, 185, 59],
+      gold100: [251, 245, 223],
+      ink900: [16, 36, 29],
+      ink600: [70, 97, 86],
+      ink400: [125, 150, 139],
+      border: [224, 234, 228],
+      white: [255, 255, 255],
+      redBg: [254, 242, 242],
+      redText: [185, 28, 28],
+      redBar: [239, 68, 68],
+      amberText: [180, 83, 9],
+      amberBg: [255, 251, 235],
+    };
 
     function openPdfExportModal() {
       setPdfPreset('month');
@@ -3588,7 +3615,312 @@
       return dates;
     }
 
-    function handleExportDashboardPdf(e) {
+    // Strip emojis & unsupported Unicode symbols while preserving ASCII + Latin-1 French accents
+    function sanitizePdfText(str, fallback = '') {
+      const cleaned = String(str ?? '')
+        .replace(/[\u2018\u2019\u201B]/g, "'")
+        .replace(/[\u201C\u201D\u201F]/g, '"')
+        .replace(/[\u2013\u2014\u2212]/g, '-')
+        .replace(/\u2026/g, '...')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\u0153/g, 'oe')
+        .replace(/\u0152/g, 'OE')
+        .replace(/\u20AC/g, 'EUR')
+        .replace(/\u2022/g, '|')
+        .replace(/[^\x20-\x7E\xC0-\xFF]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned || fallback;
+    }
+
+    // Short readable date label for PDF header/subtitles
+    function formatPdfShortDate(iso) {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    // Draw the exact 2-color Verdant crown icon (Royal Green & Gold) using crisp vectors
+    function drawPdfCrownLogo(doc, x, y, size) {
+      const s = size / 64;
+      doc.setFillColor(...PDF_COLORS.royal900);
+      doc.setDrawColor(...PDF_COLORS.gold400);
+      doc.setLineWidth(0.35);
+      doc.roundedRect(x, y, size, size, size * 0.24, size * 0.24, 'FD');
+
+      // Crown polygon matching favicon SVG coordinates
+      doc.setFillColor(...PDF_COLORS.gold400);
+      const pts = [
+        [15, 42],
+        [49, 42],
+        [53, 21],
+        [41.5, 29.5],
+        [32, 15],
+        [22.5, 29.5],
+        [11, 21],
+      ];
+      doc.moveTo(x + pts[0][0] * s, y + pts[0][1] * s);
+      for (let i = 1; i < pts.length; i++) {
+        doc.lineTo(x + pts[i][0] * s, y + pts[i][1] * s);
+      }
+      doc.close();
+      doc.fill();
+
+      // Crown base bar
+      doc.rect(x + 17 * s, y + 46 * s, 30 * s, 3.6 * s, 'F');
+    }
+
+    // Compute accurate finance metrics strictly for [startISO, endISO] (with exact proration for partial months)
+    function computePeriodFinanceData(startISO, endISO, periodDates) {
+      const sharedPlan = ensureSharedFinancePlan(state);
+      const daysPerMonth = {};
+      periodDates.forEach(iso => {
+        const mk = iso.slice(0, 7);
+        daysPerMonth[mk] = (daysPerMonth[mk] || 0) + 1;
+      });
+      const monthKeys = Object.keys(daysPerMonth).sort();
+
+      let totalMonthRatio = 0;
+      let isProrated = false;
+      const plannedByCat = {};
+      sharedPlan.categories.forEach(c => { plannedByCat[c.id] = 0; });
+
+      let plannedIncome = 0;
+      let extraIncome = 0;
+      let totalSpent = 0;
+      let uncategorizedSpent = 0;
+      const spentByCat = {};
+      sharedPlan.categories.forEach(c => { spentByCat[c.id] = 0; });
+
+      const catMap = {};
+      sharedPlan.categories.forEach((c, idx) => {
+        catMap[c.id] = {
+          id: c.id,
+          name: c.name,
+          color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+          budget: Number(c.budget || 0),
+        };
+      });
+
+      const transactions = [];
+
+      monthKeys.forEach(mk => {
+        const [yr, mo] = mk.split('-').map(Number);
+        const daysInMonth = new Date(yr, mo, 0).getDate();
+        const ratio = daysPerMonth[mk] / daysInMonth;
+        totalMonthRatio += ratio;
+        if (Math.abs(ratio - 1) > 0.001) isProrated = true;
+
+        plannedIncome += Number(sharedPlan.plannedIncome || 0) * ratio;
+        sharedPlan.categories.forEach(c => {
+          plannedByCat[c.id] = (plannedByCat[c.id] || 0) + Number(c.budget || 0) * ratio;
+        });
+
+        const fin = state.financeByMonth[mk];
+        if (!fin) return;
+
+        (fin.categories || []).forEach((c, idx) => {
+          if (!catMap[c.id]) {
+            catMap[c.id] = {
+              id: c.id,
+              name: c.name,
+              color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+              budget: 0,
+            };
+          }
+        });
+
+        (fin.transactions || []).forEach(tx => {
+          if (tx.date >= startISO && tx.date <= endISO) {
+            transactions.push(tx);
+            const amt = Number(tx.amount || 0);
+            if (tx.type === 'income') {
+              extraIncome += amt;
+            } else {
+              totalSpent += amt;
+              if (tx.categoryId && spentByCat.hasOwnProperty(tx.categoryId)) {
+                spentByCat[tx.categoryId] += amt;
+              } else if (tx.categoryId && catMap[tx.categoryId]) {
+                spentByCat[tx.categoryId] = (spentByCat[tx.categoryId] || 0) + amt;
+              } else {
+                uncategorizedSpent += amt;
+              }
+            }
+          }
+        });
+      });
+
+      plannedIncome = Math.round(plannedIncome * 100) / 100;
+      let totalBudgeted = 0;
+      Object.keys(plannedByCat).forEach(cid => {
+        plannedByCat[cid] = Math.round(plannedByCat[cid] * 100) / 100;
+        totalBudgeted += plannedByCat[cid];
+      });
+      totalBudgeted = Math.round(totalBudgeted * 100) / 100;
+
+      const totalIncome = plannedIncome + extraIncome;
+      const budgetRemaining = totalBudgeted - totalSpent;
+      const netBalance = totalIncome - totalSpent;
+      const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
+
+      // Build ordered spending breakdown for doughnut chart & vector legend
+      const spendingSlices = sharedPlan.categories
+        .map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          color: normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]),
+          amount: Math.round((spentByCat[c.id] || 0) * 100) / 100,
+        }))
+        .filter(s => s.amount > 0);
+
+      if (uncategorizedSpent > 0) {
+        spendingSlices.push({
+          id: '_uncat',
+          name: 'Uncategorized',
+          color: '#7D968B',
+          amount: Math.round(uncategorizedSpent * 100) / 100,
+        });
+      }
+      spendingSlices.sort((a, b) => b.amount - a.amount);
+
+      return {
+        sharedPlan,
+        catMap,
+        monthKeys,
+        isProrated,
+        totalMonthRatio,
+        plannedIncome,
+        extraIncome,
+        totalIncome,
+        totalBudgeted,
+        totalSpent,
+        budgetRemaining,
+        netBalance,
+        savingsRate,
+        plannedByCat,
+        spentByCat,
+        uncategorizedSpent,
+        spendingSlices,
+        transactions: transactions.sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+      };
+    }
+
+    // Render a crisp 3x high-DPI offscreen Chart.js image at exact PDF box aspect ratio
+    async function renderOffscreenChartImage(configBuilder, widthMm, heightMm) {
+      if (typeof Chart === 'undefined') return null;
+
+      const cssW = Math.max(180, Math.round(widthMm * 4.4));
+      const cssH = Math.max(120, Math.round(heightMm * 4.4));
+
+      const holder = document.createElement('div');
+      holder.style.cssText = `position:fixed;left:-12000px;top:0;width:${cssW}px;height:${cssH}px;background:#FFFFFF;pointer-events:none;`;
+      const canvas = document.createElement('canvas');
+      canvas.width = cssW;
+      canvas.height = cssH;
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      holder.appendChild(canvas);
+      document.body.appendChild(holder);
+
+      let chart = null;
+      try {
+        const cfg = configBuilder(cssW, cssH);
+        cfg.options = {
+          ...(cfg.options || {}),
+          responsive: false,
+          maintainAspectRatio: false,
+          animation: false,
+          devicePixelRatio: 3,
+        };
+        chart = new Chart(canvas, cfg);
+        chart.update('none');
+        return chart.toBase64Image('image/png', 1.0);
+      } catch (err) {
+        console.warn('Offscreen PDF chart render failed:', err);
+        return null;
+      } finally {
+        if (chart) chart.destroy();
+        holder.remove();
+      }
+    }
+
+    // Truncate text to fit cleanly inside a given mm width in jsPDF
+    function fitPdfText(doc, text, maxWidthMm) {
+      const safe = sanitizePdfText(text, '-');
+      if (doc.getTextWidth(safe) <= maxWidthMm) return safe;
+      let s = safe;
+      while (s.length > 1 && doc.getTextWidth(s + '...') > maxWidthMm) {
+        s = s.slice(0, -1);
+      }
+      return s.trimEnd() + '...';
+    }
+
+    // Draw slim continuation header bar matching Verdant branding
+    function drawPdfContinuationBar(doc, pageWidth, pageHeight, rangeLabel) {
+      doc.setFillColor(...PDF_COLORS.royal50);
+      doc.rect(0, 0, pageWidth, pageHeight, 'F');
+
+      doc.setFillColor(...PDF_COLORS.royal900);
+      doc.rect(0, 0, pageWidth, 12.5, 'F');
+      doc.setFillColor(...PDF_COLORS.gold400);
+      doc.rect(0, 12.5, pageWidth, 0.9, 'F');
+
+      drawPdfCrownLogo(doc, 14, 2.5, 7.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...PDF_COLORS.white);
+      doc.text('VERDANT  —  Period Report', 24, 7.7);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(218, 237, 227);
+      doc.text(rangeLabel, pageWidth - 14, 7.6, { align: 'right' });
+    }
+
+    // Draw a crisp rounded white card section heading
+    function drawPdfSectionHeader(doc, x, y, width, title, subtitle, pillText = '') {
+      doc.setFillColor(...PDF_COLORS.royal900);
+      doc.roundedRect(x, y + 0.5, 2.2, 5.2, 0.9, 0.9, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...PDF_COLORS.ink900);
+      doc.text(title, x + 4.8, y + 4.5);
+
+      if (subtitle) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...PDF_COLORS.ink600);
+        doc.text(subtitle, x + 4.8, y + 8.6);
+      }
+
+      if (pillText) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.8);
+        const pw = doc.getTextWidth(pillText) + 5.5;
+        doc.setFillColor(...PDF_COLORS.royal100);
+        doc.setDrawColor(...PDF_COLORS.border);
+        doc.setLineWidth(0.2);
+        doc.roundedRect(x + width - pw, y + 0.8, pw, 5.4, 2.7, 2.7, 'FD');
+        doc.setTextColor(...PDF_COLORS.royal800);
+        doc.text(pillText, x + width - pw / 2, y + 4.4, { align: 'center' });
+      }
+    }
+
+    // Draw an inline progress bar directly inside a jsPDF table cell
+    function drawPdfInlineBar(doc, x, y, w, h, pct, fillRgb) {
+      const clamped = Math.max(0, Math.min(100, pct));
+      doc.setFillColor(...PDF_COLORS.royal100);
+      doc.roundedRect(x, y, w, h, h / 2, h / 2, 'F');
+      if (clamped > 0) {
+        const fw = Math.max(h, (w * clamped) / 100);
+        doc.setFillColor(...fillRgb);
+        doc.roundedRect(x, y, Math.min(w, fw), h, h / 2, h / 2, 'F');
+      }
+    }
+
+    async function handleExportDashboardPdf(e) {
       e.preventDefault();
       const startISO = document.getElementById('pdf-start-date').value;
       const endISO = document.getElementById('pdf-end-date').value;
@@ -3603,8 +3935,20 @@
         return;
       }
 
+      const submitBtn = document.getElementById('pdf-export-submit-btn');
+      const prevBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-gold-400"></i><span>Generating...</span>`;
+      }
+
       try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
         const incCharts = document.getElementById('pdf-inc-charts').checked;
+        const incHabitMatrix = document.getElementById('pdf-inc-habit-matrix').checked;
         const incHabits = document.getElementById('pdf-inc-habits').checked;
         const incTasks = document.getElementById('pdf-inc-tasks').checked;
         const incFinance = document.getElementById('pdf-inc-finance').checked;
@@ -3612,222 +3956,1187 @@
         const periodDates = getDatesBetweenISO(startISO, endISO);
         const totalDays = periodDates.length || 1;
         const periodSet = new Set(periodDates);
+        const rangeLabel = `${formatPdfShortDate(startISO)}  -  ${formatPdfShortDate(endISO)}  (${totalDays} day${totalDays > 1 ? 's' : ''})`;
+
+        // ---- 1. COMPUTE STRICT PERIOD METRICS ----
+        // Habits strictly inside [startISO, endISO]
+        const dailyHabitPct = periodDates.map(iso => {
+          if (!state.habits.length) return 0;
+          const doneCount = state.habits.filter(h => (h.completedDates || []).includes(iso)).length;
+          return Math.round((doneCount / state.habits.length) * 100);
+        });
+        const totalHabitPossible = state.habits.length * totalDays;
+        const totalHabitDone = state.habits.reduce(
+          (sum, h) => sum + (h.completedDates || []).filter(d => periodSet.has(d)).length,
+          0
+        );
+        const avgHabitPct = totalHabitPossible > 0 ? Math.round((totalHabitDone / totalHabitPossible) * 100) : 0;
+
+        let bestDayIdx = 0;
+        let worstDayIdx = 0;
+        dailyHabitPct.forEach((v, i) => {
+          if (v > dailyHabitPct[bestDayIdx]) bestDayIdx = i;
+          if (v < dailyHabitPct[worstDayIdx]) worstDayIdx = i;
+        });
 
         const habitRows = state.habits.map(h => {
           const doneInPeriod = (h.completedDates || []).filter(d => periodSet.has(d)).length;
           const pct = Math.round((doneInPeriod / totalDays) * 100);
-          return [h.name, h.category, `${doneInPeriod} / ${totalDays}`, `${pct}%`, `${calculateHabitStreak(h)}d`];
-        });
-        const avgHabitPct = state.habits.length
-          ? Math.round(
-              state.habits.reduce((acc, h) => {
-                const done = (h.completedDates || []).filter(d => periodSet.has(d)).length;
-                return acc + (done / totalDays) * 100;
-              }, 0) / state.habits.length
-            )
-          : 0;
-
-        const periodTasks = state.tasks.filter(t => {
-          const effDate = getEffectiveTaskDate(t);
-          return effDate >= startISO && effDate <= endISO;
-        });
-        const tasksToReport = periodTasks.length ? periodTasks : state.tasks;
-        const tasksDoneCount = tasksToReport.filter(t => t.completed).length;
-
-        const monthKeys = [...new Set(periodDates.map(d => d.slice(0, 7)))];
-        let periodPlannedIncome = 0;
-        let periodExtraIncome = 0;
-        let periodSpent = 0;
-        const periodTransactions = [];
-        const categoryNamesById = {};
-        const sharedPlan = ensureSharedFinancePlan(state);
-        (sharedPlan.categories || []).forEach(c => { categoryNamesById[c.id] = c.name; });
-
-        monthKeys.forEach(mk => {
-          periodPlannedIncome += Number(sharedPlan.plannedIncome || 0);
-          const fin = state.financeByMonth[mk];
-          if (!fin) return;
-          (fin.categories || []).forEach(c => {
-            if (!categoryNamesById[c.id]) categoryNamesById[c.id] = c.name;
-          });
-          (fin.transactions || []).forEach(tx => {
-            if (tx.date >= startISO && tx.date <= endISO) {
-              periodTransactions.push(tx);
-              if (tx.type === 'income') periodExtraIncome += Number(tx.amount || 0);
-              else periodSpent += Number(tx.amount || 0);
-            }
-          });
+          return {
+            name: sanitizePdfText(h.name, 'Habit'),
+            category: sanitizePdfText(h.category, 'General'),
+            done: doneInPeriod,
+            total: totalDays,
+            pct,
+            streak: calculateHabitStreak(h),
+          };
         });
 
-        const totalIncome = periodPlannedIncome + periodExtraIncome;
-        const netBalance = totalIncome - periodSpent;
-        const savingsRate = totalIncome > 0 ? Math.round((netBalance / totalIncome) * 100) : 0;
+        // Tasks STRICTLY inside [startISO, endISO] (NEVER falls back to other periods!)
+        const periodTasks = state.tasks
+          .filter(t => {
+            const effDate = getEffectiveTaskDate(t);
+            return effDate >= startISO && effDate <= endISO;
+          })
+          .sort((a, b) =>
+            Number(a.completed) - Number(b.completed) ||
+            (getEffectiveTaskDate(b) || '').localeCompare(getEffectiveTaskDate(a) || '')
+          );
+        const periodTasksDone = periodTasks.filter(t => t.completed).length;
+        const periodTasksPending = periodTasks.length - periodTasksDone;
+        const periodTaskPct = periodTasks.length > 0 ? Math.round((periodTasksDone / periodTasks.length) * 100) : 0;
 
+        // Finance STRICTLY inside [startISO, endISO]
+        const finData = computePeriodFinanceData(startISO, endISO, periodDates);
+
+        // ---- 2. INITIALIZE PDF DOCUMENT ----
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const pageHeight = doc.internal.pageSize.getHeight();
+        const pageWidth = doc.internal.pageSize.getWidth();   // 210mm
+        const pageHeight = doc.internal.pageSize.getHeight(); // 297mm
+        const marginX = 14;
+        const contentW = pageWidth - marginX * 2;             // 182mm
+        const bottomLimit = pageHeight - 16;
 
-        doc.setFillColor(11, 61, 46);
-        doc.rect(0, 0, pageWidth, 34, 'F');
-        doc.setFillColor(201, 162, 39);
-        doc.rect(0, 34, pageWidth, 1.5, 'F');
+        const styledPages = new Set([1]);
+        const ensureSpace = (neededMm) => {
+          if (y + neededMm > bottomLimit) {
+            doc.addPage();
+            const pg = doc.internal.getNumberOfPages();
+            drawPdfContinuationBar(doc, pageWidth, pageHeight, rangeLabel);
+            styledPages.add(pg);
+            y = 19;
+          }
+        };
 
-        doc.setTextColor(255, 255, 255);
+        const autoTablePageHook = (data) => {
+          if (!styledPages.has(data.pageNumber)) {
+            drawPdfContinuationBar(doc, pageWidth, pageHeight, rangeLabel);
+            styledPages.add(data.pageNumber);
+          }
+        };
+
+        // ---- 3. PAGE 1: SOFT CANVAS + ROYAL HERO HEADER ----
+        doc.setFillColor(...PDF_COLORS.royal50);
+        doc.rect(0, 0, pageWidth, pageHeight, 'F');
+
+        doc.setFillColor(...PDF_COLORS.royal900);
+        doc.rect(0, 0, pageWidth, 35, 'F');
+        // Subtle darker decorative corner band matching dashboard gradient feel
+        doc.setFillColor(...PDF_COLORS.royal950);
+        doc.triangle(pageWidth - 65, 0, pageWidth, 0, pageWidth, 35, 'F');
+        doc.setFillColor(...PDF_COLORS.gold400);
+        doc.rect(0, 35, pageWidth, 1.3, 'F');
+
+        // Exact 2-Color Crown App Icon
+        drawPdfCrownLogo(doc, marginX, 8.5, 17.5);
+
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(18);
-        doc.text('VERDANT — Dashboard Report', 14, 16);
+        doc.setFontSize(18.5);
+        doc.setTextColor(...PDF_COLORS.white);
+        doc.text('Verdant', marginX + 22, 16.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(...PDF_COLORS.gold400);
+        doc.text('ROYAL LIFE OS  |  PERIOD PERFORMANCE REPORT', marginX + 22, 22);
 
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.setTextColor(230, 242, 236);
-        doc.text(`Period: ${startISO} to ${endISO} (${totalDays} days)`, 14, 24);
-        doc.text(`Generated: ${TODAY_ISO}`, pageWidth - 14, 24, { align: 'right' });
+        doc.setFontSize(8.2);
+        doc.setTextColor(218, 237, 227);
+        doc.text(`Generated ${formatPdfShortDate(TODAY_ISO)}`, marginX + 22, 26.8);
 
-        let y = 43;
-        const kpis = [
-          { label: 'HABIT CONSISTENCY', value: `${avgHabitPct}%`, sub: `${state.habits.length} habits tracked` },
-          { label: 'TASKS COMPLETED', value: `${tasksDoneCount} / ${tasksToReport.length}`, sub: periodTasks.length ? 'In period' : 'All tasks' },
-          { label: 'PERIOD SPENT', value: formatMoney(periodSpent), sub: `Income: ${formatMoney(totalIncome)}` },
-          { label: 'NET BALANCE', value: formatMoney(netBalance), sub: `${savingsRate}% savings rate` },
-        ];
+        // Right-side Date Range Badge
+        const badgeText = `${startISO}  to  ${endISO}`;
+        const badgeSub = `${totalDays} day${totalDays > 1 ? 's' : ''} selected`;
+        const badgeW = 58;
+        const badgeX = pageWidth - marginX - badgeW;
+        doc.setFillColor(...PDF_COLORS.royal800);
+        doc.setDrawColor(...PDF_COLORS.gold400);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(badgeX, 10, badgeW, 15.5, 3, 3, 'FD');
 
-        const cardGap = 4;
-        const cardW = (pageWidth - 28 - cardGap * 3) / 4;
-        kpis.forEach((k, idx) => {
-          const x = 14 + idx * (cardW + cardGap);
-          doc.setFillColor(244, 247, 245);
-          doc.setDrawColor(224, 234, 228);
-          doc.roundedRect(x, y, cardW, 22, 2.5, 2.5, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.5);
+        doc.setTextColor(...PDF_COLORS.gold400);
+        doc.text('REPORTING PERIOD', badgeX + badgeW / 2, 14.5, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...PDF_COLORS.white);
+        doc.text(badgeText, badgeX + badgeW / 2, 19.3, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.8);
+        doc.setTextColor(210, 234, 222);
+        doc.text(badgeSub, badgeX + badgeW / 2, 23.2, { align: 'center' });
+
+        let y = 42.5;
+
+        // ---- 4. EXACT APP-STYLE 4 KPI CARDS ----
+        const cardGap = 3.5;
+        const cardW = (contentW - cardGap * 3) / 4;
+        const cardH = 25;
+
+        // Card 1: Period Habits
+        {
+          const cx = marginX;
+          doc.setFillColor(...PDF_COLORS.white);
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.25);
+          doc.roundedRect(cx, y, cardW, cardH, 3, 3, 'FD');
+
+          // Small icon box
+          doc.setFillColor(...PDF_COLORS.royal100);
+          doc.roundedRect(cx + cardW - 9.2, y + 3.2, 6, 6, 1.5, 1.5, 'F');
+          doc.setFillColor(...PDF_COLORS.royal800);
+          doc.circle(cx + cardW - 6.2, y + 6.2, 1.35, 'F');
 
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7);
-          doc.setTextColor(70, 97, 86);
-          doc.text(k.label, x + 3, y + 6);
+          doc.setFontSize(6.3);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text('PERIOD HABITS', cx + 3.5, y + 6.8);
 
-          doc.setFontSize(11);
-          doc.setTextColor(11, 61, 46);
-          doc.text(String(k.value), x + 3, y + 13.5);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(13.5);
+          doc.setTextColor(...PDF_COLORS.ink900);
+          doc.text(`${avgHabitPct}%`, cx + 3.5, y + 14.3);
 
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(7);
-          doc.setTextColor(125, 150, 139);
-          doc.text(String(k.sub), x + 3, y + 19);
-        });
-        y += 29;
+          doc.setFontSize(6.4);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(`${totalHabitDone} / ${totalHabitPossible} check-ins`, cx + 3.5, y + 18.2);
 
-        if (incCharts && chartHabitTrend && chartSpendingDoughnut) {
+          drawPdfInlineBar(doc, cx + 3.5, y + 20.5, cardW - 7, 1.8, avgHabitPct, PDF_COLORS.royal700);
+        }
+
+        // Card 2: Tasks Completed (STRICTLY period-filtered!)
+        {
+          const cx = marginX + (cardW + cardGap);
+          doc.setFillColor(...PDF_COLORS.white);
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.25);
+          doc.roundedRect(cx, y, cardW, cardH, 3, 3, 'FD');
+
+          doc.setFillColor(...PDF_COLORS.gold100);
+          doc.roundedRect(cx + cardW - 9.2, y + 3.2, 6, 6, 1.5, 1.5, 'F');
+          doc.setFillColor(...PDF_COLORS.gold500);
+          doc.roundedRect(cx + cardW - 7.3, y + 5.1, 2.2, 2.2, 0.5, 0.5, 'F');
+
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(11);
-          doc.setTextColor(16, 36, 29);
-          doc.text('Visual Analytics Snapshot', 14, y);
-          y += 4;
+          doc.setFontSize(6.3);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text('TASKS COMPLETED', cx + 3.5, y + 6.8);
 
-          try {
-            const habitImg = chartHabitTrend.toBase64Image();
-            const spendImg = chartSpendingDoughnut.toBase64Image();
-            doc.setDrawColor(224, 234, 228);
-            doc.roundedRect(14, y, 108, 52, 2, 2, 'S');
-            doc.addImage(habitImg, 'PNG', 16, y + 2, 104, 48);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(13.5);
+          doc.setTextColor(...PDF_COLORS.ink900);
+          doc.text(`${periodTasksDone} / ${periodTasks.length}`, cx + 3.5, y + 14.3);
 
-            doc.roundedRect(126, y, 70, 52, 2, 2, 'S');
-            doc.addImage(spendImg, 'PNG', 128, y + 2, 66, 48);
-            y += 59;
-          } catch (imgErr) {
-            console.warn('Skipping chart images in PDF:', imgErr);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(6.4);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(
+            periodTasks.length ? `${periodTasksPending} pending in period` : 'No tasks in period',
+            cx + 3.5,
+            y + 18.2
+          );
+
+          drawPdfInlineBar(doc, cx + 3.5, y + 20.5, cardW - 7, 1.8, periodTaskPct, PDF_COLORS.gold500);
+        }
+
+        // Card 3: Budget Remaining / Period Spent
+        {
+          const cx = marginX + (cardW + cardGap) * 2;
+          doc.setFillColor(...PDF_COLORS.white);
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.25);
+          doc.roundedRect(cx, y, cardW, cardH, 3, 3, 'FD');
+
+          doc.setFillColor(...PDF_COLORS.royal100);
+          doc.roundedRect(cx + cardW - 9.2, y + 3.2, 6, 6, 1.5, 1.5, 'F');
+          doc.setDrawColor(...PDF_COLORS.royal800);
+          doc.setLineWidth(0.35);
+          doc.line(cx + cardW - 7.6, y + 6.2, cx + cardW - 4.8, y + 6.2);
+          doc.line(cx + cardW - 6.2, y + 4.8, cx + cardW - 6.2, y + 7.6);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.3);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(finData.totalBudgeted > 0 ? 'BUDGET REMAINING' : 'PERIOD SPENT', cx + 3.5, y + 6.8);
+
+          const primaryVal = finData.totalBudgeted > 0 ? finData.budgetRemaining : finData.totalSpent;
+          const valStr = formatMoney(primaryVal);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(valStr.length > 13 ? 10 : valStr.length > 10 ? 11.5 : 12.8);
+          doc.setTextColor(...(finData.totalBudgeted > 0 && primaryVal < 0 ? PDF_COLORS.redText : PDF_COLORS.ink900));
+          doc.text(valStr, cx + 3.5, y + 14.3);
+
+          const subStr = finData.totalBudgeted > 0
+            ? `Spent ${formatMoney(finData.totalSpent)}`
+            : `Income ${formatMoney(finData.totalIncome)}`;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(6.4);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(fitPdfText(doc, subStr, cardW - 7), cx + 3.5, y + 18.2);
+
+          const budgetUsedPct = finData.totalBudgeted > 0 ? Math.round((finData.totalSpent / finData.totalBudgeted) * 100) : 0;
+          const barCol = budgetUsedPct > 100 ? PDF_COLORS.redBar : budgetUsedPct >= 80 ? PDF_COLORS.gold500 : PDF_COLORS.royal700;
+          drawPdfInlineBar(doc, cx + 3.5, y + 20.5, cardW - 7, 1.8, Math.min(100, budgetUsedPct), barCol);
+        }
+
+        // Card 4: Signature Dark Royal Green Net Balance Card
+        {
+          const cx = marginX + (cardW + cardGap) * 3;
+          doc.setFillColor(...PDF_COLORS.royal900);
+          doc.roundedRect(cx, y, cardW, cardH, 3, 3, 'F');
+          doc.setFillColor(...PDF_COLORS.royal800);
+          doc.roundedRect(cx + 0.3, y + 0.3, cardW - 0.6, cardH * 0.45, 2.8, 2.8, 'F');
+
+          // Gold badge icon
+          doc.setFillColor(34, 88, 70);
+          doc.roundedRect(cx + cardW - 9.2, y + 3.2, 6, 6, 1.5, 1.5, 'F');
+          doc.setFillColor(...PDF_COLORS.gold400);
+          doc.circle(cx + cardW - 6.2, y + 6.2, 1.4, 'F');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.3);
+          doc.setTextColor(196, 224, 211);
+          doc.text('NET PERIOD BALANCE', cx + 3.5, y + 6.8);
+
+          const balStr = formatMoney(finData.netBalance);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(balStr.length > 13 ? 10 : balStr.length > 10 ? 11.5 : 12.8);
+          doc.setTextColor(...PDF_COLORS.white);
+          doc.text(balStr, cx + 3.5, y + 14.3);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(6.8);
+          doc.setTextColor(...PDF_COLORS.gold400);
+          doc.text(`${finData.savingsRate}% savings rate`, cx + 3.5, y + 19.2);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(5.9);
+          doc.setTextColor(196, 224, 211);
+          doc.text(fitPdfText(doc, `In: ${formatMoney(finData.totalIncome)}`, cardW - 7), cx + 3.5, y + 22.8);
+        }
+
+        y += cardH + 5.5;
+
+        // ---- 5. PERIOD ANALYTICS CHARTS (BUILT 100% FROM SELECTED PERIOD DATA!) ----
+        if (incCharts) {
+          const leftW = 109;
+          const gapW = 4;
+          const rightW = contentW - leftW - gapW; // 69mm
+          const visibleSlices = finData.spendingSlices.slice(0, 7);
+          const extraSliceCount = Math.max(0, finData.spendingSlices.length - 7);
+          const legendRowsCount = visibleSlices.length + (extraSliceCount > 0 ? 1 : 0);
+          const chartRowH = Math.max(78, 52 + Math.max(1, legendRowsCount) * 4.5);
+
+          ensureSpace(chartRowH + 2);
+
+          // Left Card: Habit Consistency Trend (STRICTLY periodDates!)
+          doc.setFillColor(...PDF_COLORS.white);
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.25);
+          doc.roundedRect(marginX, y, leftW, chartRowH, 3.2, 3.2, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10);
+          doc.setTextColor(...PDF_COLORS.ink900);
+          doc.text('Habit Consistency Trend', marginX + 4.5, y + 6.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.1);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(
+            state.habits.length
+              ? `Daily completion % across ${state.habits.length} habits  |  Period avg: ${avgHabitPct}%`
+              : 'No habits tracked yet',
+            marginX + 4.5,
+            y + 10.6
+          );
+
+          const trendImgW = leftW - 7;
+          const trendImgH = chartRowH - 28;
+          const trendUseBar = totalDays <= 7;
+          const trendLabels = periodDates.map(iso => {
+            const [yy, mm, dd] = iso.split('-').map(Number);
+            const dt = new Date(yy, mm - 1, dd);
+            if (totalDays <= 10) {
+              return dt.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
+            }
+            if (totalDays <= 31) {
+              return String(dd);
+            }
+            return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          });
+
+          const trendImg = await renderOffscreenChartImage(() => ({
+            type: trendUseBar ? 'bar' : 'line',
+            data: {
+              labels: trendLabels,
+              datasets: [{
+                label: 'Completion %',
+                data: dailyHabitPct,
+                borderColor: '#0F4C3A',
+                backgroundColor: trendUseBar
+                  ? dailyHabitPct.map(v => v >= 80 ? '#0F4C3A' : v >= 40 ? '#1F8A65' : '#C9A227')
+                  : 'rgba(22, 105, 78, 0.14)',
+                borderWidth: trendUseBar ? 0 : 2.6,
+                borderRadius: trendUseBar ? 6 : 0,
+                fill: !trendUseBar,
+                tension: 0.3,
+                cubicInterpolationMode: 'monotone',
+                pointBackgroundColor: '#C9A227',
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 1.8,
+                pointRadius: totalDays > 25 ? 2.6 : 4,
+              }],
+            },
+            options: {
+              layout: { padding: { top: 8, right: 8, bottom: 2, left: 2 } },
+              plugins: { legend: { display: false } },
+              scales: {
+                y: {
+                  min: 0,
+                  max: 100,
+                  ticks: {
+                    stepSize: 25,
+                    callback: (v) => v + '%',
+                    color: '#466156',
+                    font: { family: "'Plus Jakarta Sans', sans-serif", size: 9.5, weight: '600' },
+                  },
+                  grid: { color: '#E0EAE4' },
+                  border: { display: false },
+                },
+                x: {
+                  ticks: {
+                    color: '#466156',
+                    font: { family: "'Plus Jakarta Sans', sans-serif", size: totalDays > 20 ? 8 : 9.5, weight: '600' },
+                    maxRotation: 0,
+                    autoSkip: totalDays > 16,
+                    maxTicksLimit: totalDays > 31 ? 12 : totalDays > 16 ? 16 : 10,
+                  },
+                  grid: { display: false },
+                  border: { color: '#E0EAE4' },
+                },
+              },
+            },
+          }), trendImgW, trendImgH);
+
+          if (trendImg) {
+            doc.addImage(trendImg, 'PNG', marginX + 3.5, y + 13, trendImgW, trendImgH, undefined, 'FAST');
+          }
+
+          // Bottom Period Stats Strip inside Left Card
+          const stripY = y + chartRowH - 12;
+          doc.setFillColor(...PDF_COLORS.royal50);
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.2);
+          doc.roundedRect(marginX + 4, stripY, leftW - 8, 8.6, 2, 2, 'FD');
+
+          const bestDateShort = periodDates[bestDayIdx] ? periodDates[bestDayIdx].slice(5) : '-';
+          const lowDateShort = periodDates[worstDayIdx] ? periodDates[worstDayIdx].slice(5) : '-';
+          const statCols = [
+            { k: 'BEST DAY', v: `${dailyHabitPct[bestDayIdx] ?? 0}% (${bestDateShort})` },
+            { k: 'LOWEST DAY', v: `${dailyHabitPct[worstDayIdx] ?? 0}% (${lowDateShort})` },
+            { k: 'TOTAL CHECK-INS', v: `${totalHabitDone} / ${totalHabitPossible}` },
+          ];
+          const sw = (leftW - 8) / 3;
+          statCols.forEach((sc, i) => {
+            const sx = marginX + 4 + i * sw + sw / 2;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(5.4);
+            doc.setTextColor(...PDF_COLORS.ink400);
+            doc.text(sc.k, sx, stripY + 3.1, { align: 'center' });
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.9);
+            doc.setTextColor(...PDF_COLORS.ink900);
+            doc.text(sc.v, sx, stripY + 6.7, { align: 'center' });
+          });
+
+          // Right Card: Period Spending Doughnut + Crisp Vector Legend
+          const rx = marginX + leftW + gapW;
+          doc.setFillColor(...PDF_COLORS.white);
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.25);
+          doc.roundedRect(rx, y, rightW, chartRowH, 3.2, 3.2, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10);
+          doc.setTextColor(...PDF_COLORS.ink900);
+          doc.text('Period Spending', rx + 4.5, y + 6.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.1);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(
+            finData.totalSpent > 0 ? `Breakdown of ${formatMoney(finData.totalSpent)}` : 'No expenses in this period',
+            rx + 4.5,
+            y + 10.6
+          );
+
+          const hasSpending = finData.spendingSlices.length > 0;
+          const dSize = 35;
+          const dImg = await renderOffscreenChartImage(() => ({
+            type: 'doughnut',
+            data: {
+              labels: hasSpending ? finData.spendingSlices.map(s => s.name) : ['No Spending'],
+              datasets: [{
+                data: hasSpending ? finData.spendingSlices.map(s => s.amount) : [1],
+                backgroundColor: hasSpending ? finData.spendingSlices.map(s => s.color) : ['#E0EAE4'],
+                borderWidth: 2,
+                borderColor: '#FFFFFF',
+              }],
+            },
+            options: {
+              cutout: '66%',
+              layout: { padding: 4 },
+              plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            },
+            plugins: [{
+              id: 'verdantCenterText',
+              afterDraw(chart) {
+                const { ctx: c, chartArea } = chart;
+                if (!chartArea) return;
+                const cx = (chartArea.left + chartArea.right) / 2;
+                const cy = (chartArea.top + chartArea.bottom) / 2;
+                c.save();
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillStyle = '#466156';
+                c.font = "700 8px 'Plus Jakarta Sans', sans-serif";
+                c.fillText('TOTAL SPENT', cx, cy - 8);
+                c.fillStyle = '#0B3D2E';
+                const txt = hasSpending ? formatMoney(finData.totalSpent) : '0 MAD';
+                c.font = `800 ${txt.length > 11 ? '10' : '11.5'}px 'Plus Jakarta Sans', sans-serif`;
+                c.fillText(txt, cx, cy + 5);
+                c.restore();
+              },
+            }],
+          }), dSize, dSize);
+
+          if (dImg) {
+            doc.addImage(dImg, 'PNG', rx + (rightW - dSize) / 2, y + 13, dSize, dSize, undefined, 'FAST');
+          }
+
+          // Crisp Vector Category Legend below doughnut
+          let ly = y + 51.5;
+          if (!hasSpending) {
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(7.2);
+            doc.setTextColor(...PDF_COLORS.ink400);
+            doc.text('No expenses recorded in period.', rx + rightW / 2, ly + 4, { align: 'center' });
+          } else {
+            visibleSlices.forEach(s => {
+              const pct = finData.totalSpent > 0 ? Math.round((s.amount / finData.totalSpent) * 100) : 0;
+              doc.setFillColor(...hexToRgb(s.color));
+              doc.circle(rx + 5.8, ly - 1.1, 1.2, 'F');
+
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(6.6);
+              doc.setTextColor(...PDF_COLORS.ink900);
+              doc.text(fitPdfText(doc, s.name, 29), rx + 8.5, ly);
+
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(6.4);
+              doc.setTextColor(...PDF_COLORS.ink600);
+              doc.text(`${formatMoney(s.amount)}  (${pct}%)`, rx + rightW - 4.2, ly, { align: 'right' });
+              ly += 4.3;
+            });
+            if (extraSliceCount > 0) {
+              const othersAmt = finData.spendingSlices.slice(7).reduce((acc, s) => acc + s.amount, 0);
+              const othersPct = finData.totalSpent > 0 ? Math.round((othersAmt / finData.totalSpent) * 100) : 0;
+              doc.setFillColor(...PDF_COLORS.ink400);
+              doc.circle(rx + 5.8, ly - 1.1, 1.2, 'F');
+              doc.setFont('helvetica', 'italic');
+              doc.setFontSize(6.4);
+              doc.setTextColor(...PDF_COLORS.ink600);
+              doc.text(`+${extraSliceCount} other categories`, rx + 8.5, ly);
+              doc.text(`${formatMoney(othersAmt)}  (${othersPct}%)`, rx + rightW - 4.2, ly, { align: 'right' });
+            }
+          }
+
+          y += chartRowH + 7;
+        }
+
+        // ---- 6. DAILY HABITS CHECK-IN MATRIX (EXACT APP GRID, FOR <= 31 DAYS) ----
+        if (incHabitMatrix && totalDays <= 31 && state.habits.length > 0) {
+          const rowH = 5.4;
+          const headerH = 12;
+          const neededFirst = 14 + headerH + Math.min(state.habits.length, 6) * rowH + 6;
+          ensureSpace(neededFirst);
+
+          drawPdfSectionHeader(
+            doc,
+            marginX,
+            y,
+            contentW,
+            'Daily Habits Check-in Matrix',
+            `Day-by-day completion grid from ${startISO} to ${endISO}`,
+            `${totalHabitDone} / ${totalHabitPossible} done`
+          );
+          y += 12;
+
+          const nameColW = 42;
+          const rateColW = 14;
+          const padX = 3.5;
+          const gridUsableW = contentW - padX * 2 - nameColW - rateColW;
+          const cellStep = gridUsableW / totalDays;
+          const sqW = Math.min(6.4, Math.max(2.6, cellStep - 0.75));
+          const sqH = Math.min(4.1, Math.max(2.7, sqW));
+
+          const drawMatrixHeader = (topY) => {
+            doc.setFillColor(...PDF_COLORS.royal100);
+            doc.roundedRect(marginX, topY, contentW, 8.2, 1.6, 1.6, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.3);
+            doc.setTextColor(...PDF_COLORS.royal900);
+            doc.text('HABIT', marginX + padX, topY + 5.1);
+
+            periodDates.forEach((iso, idx) => {
+              const cx = marginX + padX + nameColW + idx * cellStep + cellStep / 2;
+              const dd = Number(iso.slice(8, 10));
+              if (totalDays <= 10) {
+                const [yy, mm, dNum] = iso.split('-').map(Number);
+                const wd = new Date(yy, mm - 1, dNum).toLocaleDateString('en-US', { weekday: 'narrow' });
+                doc.setFontSize(5.3);
+                doc.setTextColor(...PDF_COLORS.ink600);
+                doc.text(wd, cx, topY + 3.2, { align: 'center' });
+                doc.setFontSize(6);
+                doc.setTextColor(...(iso === TODAY_ISO ? PDF_COLORS.royal900 : PDF_COLORS.ink900));
+                doc.text(String(dd), cx, topY + 6.8, { align: 'center' });
+              } else {
+                doc.setFontSize(totalDays > 25 ? 5.2 : 5.9);
+                doc.setTextColor(...(iso === TODAY_ISO ? PDF_COLORS.gold500 : PDF_COLORS.royal900));
+                doc.text(String(dd), cx, topY + 5.1, { align: 'center' });
+              }
+            });
+
+            doc.setFontSize(6.2);
+            doc.setTextColor(...PDF_COLORS.royal900);
+            doc.text('RATE', marginX + contentW - padX, topY + 5.1, { align: 'right' });
+          };
+
+          let matrixTopY = y;
+          let curRowY = matrixTopY;
+          const finishMatrixCard = (top, bottom) => {
+            doc.setDrawColor(...PDF_COLORS.border);
+            doc.setLineWidth(0.25);
+            doc.roundedRect(marginX, top, contentW, bottom - top, 2.2, 2.2, 'S');
+          };
+
+          // White background chunk per row + header
+          doc.setFillColor(...PDF_COLORS.white);
+          doc.roundedRect(marginX, curRowY, contentW, 8.2, 2, 2, 'F');
+          drawMatrixHeader(curRowY);
+          curRowY += 8.2;
+
+          state.habits.forEach((h, hIdx) => {
+            if (curRowY + rowH > bottomLimit - 6) {
+              finishMatrixCard(matrixTopY, curRowY);
+              doc.addPage();
+              const pg = doc.internal.getNumberOfPages();
+              drawPdfContinuationBar(doc, pageWidth, pageHeight, rangeLabel);
+              styledPages.add(pg);
+              curRowY = 19;
+              matrixTopY = curRowY;
+              drawMatrixHeader(curRowY);
+              curRowY += 8.2;
+            }
+
+            doc.setFillColor(...(hIdx % 2 === 1 ? PDF_COLORS.royal50 : PDF_COLORS.white));
+            doc.rect(marginX, curRowY, contentW, rowH, 'F');
+
+            const doneSet = new Set(h.completedDates || []);
+            const doneCount = periodDates.filter(d => doneSet.has(d)).length;
+            const pct = Math.round((doneCount / totalDays) * 100);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(...PDF_COLORS.ink900);
+            doc.text(fitPdfText(doc, h.name, nameColW - 3), marginX + padX, curRowY + rowH * 0.65);
+
+            periodDates.forEach((iso, idx) => {
+              const cx = marginX + padX + nameColW + idx * cellStep + (cellStep - sqW) / 2;
+              const cy = curRowY + (rowH - sqH) / 2;
+              if (doneSet.has(iso)) {
+                doc.setFillColor(...PDF_COLORS.royal800);
+                doc.roundedRect(cx, cy, sqW, sqH, 0.6, 0.6, 'F');
+              } else if (iso > TODAY_ISO) {
+                doc.setFillColor(246, 249, 247);
+                doc.setDrawColor(225, 234, 229);
+                doc.setLineWidth(0.12);
+                doc.roundedRect(cx, cy, sqW, sqH, 0.6, 0.6, 'FD');
+              } else {
+                doc.setFillColor(230, 238, 234);
+                doc.roundedRect(cx, cy, sqW, sqH, 0.6, 0.6, 'F');
+              }
+            });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.4);
+            doc.setTextColor(...(pct >= 80 ? PDF_COLORS.royal800 : pct >= 40 ? PDF_COLORS.ink900 : PDF_COLORS.amberText));
+            doc.text(`${pct}%`, marginX + contentW - padX, curRowY + rowH * 0.65, { align: 'right' });
+
+            curRowY += rowH;
+          });
+
+          finishMatrixCard(matrixTopY, curRowY);
+
+          // Tiny legend below matrix
+          doc.setFillColor(...PDF_COLORS.royal800);
+          doc.roundedRect(marginX + 1, curRowY + 2, 2.5, 2.5, 0.5, 0.5, 'F');
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(6.2);
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text('Completed', marginX + 4.5, curRowY + 4);
+
+          doc.setFillColor(230, 238, 234);
+          doc.roundedRect(marginX + 22, curRowY + 2, 2.5, 2.5, 0.5, 0.5, 'F');
+          doc.text('Missed', marginX + 25.5, curRowY + 4);
+
+          doc.setFillColor(246, 249, 247);
+          doc.setDrawColor(225, 234, 229);
+          doc.setLineWidth(0.15);
+          doc.roundedRect(marginX + 39, curRowY + 2, 2.5, 2.5, 0.5, 0.5, 'FD');
+          doc.text('Upcoming', marginX + 42.5, curRowY + 4);
+
+          y = curRowY + 10;
+        }
+
+        // ---- 7. HABITS PERFORMANCE TABLE (CLEAN EMOJIS + INLINE PROGRESS BARS) ----
+        if (incHabits) {
+          ensureSpace(32);
+          drawPdfSectionHeader(
+            doc,
+            marginX,
+            y,
+            contentW,
+            'Habits Performance Breakdown',
+            `Individual completion stats for ${totalDays} day${totalDays > 1 ? 's' : ''}`,
+            `Avg: ${avgHabitPct}%`
+          );
+          y += 11;
+
+          const habitTableBody = habitRows.length
+            ? habitRows.map(r => [r.name, r.category, `${r.done} / ${r.total}`, '', `${r.streak}d`])
+            : [['No habits recorded', '-', '-', '-', '-']];
+
+          doc.autoTable({
+            startY: y,
+            head: [['HABIT', 'CATEGORY', 'COMPLETED', 'PERIOD RATE', 'STREAK']],
+            body: habitTableBody,
+            theme: 'plain',
+            styles: {
+              font: 'helvetica',
+              fontSize: 7.8,
+              textColor: PDF_COLORS.ink900,
+              cellPadding: { top: 2.8, bottom: 2.8, left: 3.5, right: 3.5 },
+              lineColor: PDF_COLORS.border,
+              lineWidth: 0.2,
+              valign: 'middle',
+            },
+            headStyles: {
+              fillColor: PDF_COLORS.royal900,
+              textColor: PDF_COLORS.white,
+              fontSize: 7.1,
+              fontStyle: 'bold',
+              cellPadding: { top: 3, bottom: 3, left: 3.5, right: 3.5 },
+            },
+            alternateRowStyles: { fillColor: PDF_COLORS.royal50 },
+            bodyStyles: { fillColor: PDF_COLORS.white },
+            columnStyles: {
+              0: { cellWidth: 68, fontStyle: 'bold' },
+              1: { cellWidth: 32, textColor: PDF_COLORS.ink600 },
+              2: { cellWidth: 24, halign: 'center' },
+              3: { cellWidth: 38 },
+              4: { cellWidth: 20, halign: 'center', fontStyle: 'bold' },
+            },
+            margin: { top: 18, left: marginX, right: marginX, bottom: 16 },
+            willDrawPage: autoTablePageHook,
+            didDrawCell(data) {
+              if (data.section === 'body' && data.column.index === 3 && habitRows[data.row.index]) {
+                const row = habitRows[data.row.index];
+                const barW = data.cell.width - 17;
+                const bx = data.cell.x + 2.5;
+                const by = data.cell.y + data.cell.height / 2 - 1.1;
+                const fill = row.pct >= 80 ? PDF_COLORS.royal700 : row.pct >= 40 ? PDF_COLORS.royal600 : PDF_COLORS.gold500;
+                drawPdfInlineBar(doc, bx, by, barW, 2.2, row.pct, fill);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(7);
+                doc.setTextColor(...PDF_COLORS.ink900);
+                doc.text(`${row.pct}%`, data.cell.x + data.cell.width - 2.5, data.cell.y + data.cell.height / 2 + 1.0, { align: 'right' });
+              }
+              if (data.section === 'body' && data.column.index === 4 && habitRows[data.row.index]) {
+                const st = habitRows[data.row.index].streak;
+                if (st > 0) {
+                  doc.setFillColor(...PDF_COLORS.gold100);
+                  doc.roundedRect(data.cell.x + 3.5, data.cell.y + 1.6, data.cell.width - 7, data.cell.height - 3.2, 2, 2, 'F');
+                  doc.setFont('helvetica', 'bold');
+                  doc.setFontSize(6.9);
+                  doc.setTextColor(...PDF_COLORS.amberText);
+                  doc.text(`${st}d`, data.cell.x + data.cell.width / 2, data.cell.y + data.cell.height / 2 + 1.0, { align: 'center' });
+                }
+              }
+            },
+          });
+          y = doc.lastAutoTable.finalY + 8;
+        }
+
+        // ---- 8. TASKS IN SELECTED PERIOD (STRICT — NO FALLBACK TO OTHER MONTHS!) ----
+        if (incTasks) {
+          ensureSpace(32);
+          drawPdfSectionHeader(
+            doc,
+            marginX,
+            y,
+            contentW,
+            'Tasks in Selected Period',
+            `Strictly tasks due or completed between ${startISO} and ${endISO}`,
+            `${periodTasksDone} / ${periodTasks.length} completed`
+          );
+          y += 11;
+
+          if (!periodTasks.length) {
+            doc.setFillColor(...PDF_COLORS.white);
+            doc.setDrawColor(...PDF_COLORS.border);
+            doc.setLineWidth(0.25);
+            doc.roundedRect(marginX, y, contentW, 18, 2.5, 2.5, 'FD');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(...PDF_COLORS.ink900);
+            doc.text('No tasks in this selected period', marginX + contentW / 2, y + 7.8, { align: 'center' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.2);
+            doc.setTextColor(...PDF_COLORS.ink600);
+            doc.text(
+              `There are no tasks scheduled or completed between ${startISO} and ${endISO}.`,
+              marginX + contentW / 2,
+              y + 12.6,
+              { align: 'center' }
+            );
+            y += 25;
+          } else {
+            const taskBody = periodTasks.map(t => {
+              const eff = getEffectiveTaskDate(t);
+              const dateNote = t.completed && t.completedDate && t.completedDate !== t.dueDate
+                ? `${t.completedDate} (from ${t.dueDate})`
+                : (eff || t.dueDate);
+              return [
+                sanitizePdfText(t.title, 'Task'),
+                sanitizePdfText(t.category, 'General'),
+                sanitizePdfText(t.priority, 'Medium'),
+                dateNote,
+                t.completed ? 'Completed' : 'Pending',
+              ];
+            });
+
+            doc.autoTable({
+              startY: y,
+              head: [['TASK TITLE', 'CATEGORY', 'PRIORITY', 'DATE', 'STATUS']],
+              body: taskBody,
+              theme: 'plain',
+              styles: {
+                font: 'helvetica',
+                fontSize: 7.7,
+                textColor: PDF_COLORS.ink900,
+                cellPadding: { top: 2.7, bottom: 2.7, left: 3.5, right: 3.5 },
+                lineColor: PDF_COLORS.border,
+                lineWidth: 0.2,
+                valign: 'middle',
+              },
+              headStyles: {
+                fillColor: PDF_COLORS.royal800,
+                textColor: PDF_COLORS.white,
+                fontSize: 7,
+                fontStyle: 'bold',
+                cellPadding: { top: 3, bottom: 3, left: 3.5, right: 3.5 },
+              },
+              alternateRowStyles: { fillColor: PDF_COLORS.royal50 },
+              bodyStyles: { fillColor: PDF_COLORS.white },
+              columnStyles: {
+                0: { cellWidth: 74, fontStyle: 'bold' },
+                1: { cellWidth: 26, textColor: PDF_COLORS.ink600 },
+                2: { cellWidth: 21, halign: 'center' },
+                3: { cellWidth: 36, halign: 'center', fontSize: 7 },
+                4: { cellWidth: 25, halign: 'center' },
+              },
+              margin: { top: 18, left: marginX, right: marginX, bottom: 16 },
+              willDrawPage: autoTablePageHook,
+              didDrawCell(data) {
+                if (data.section !== 'body') return;
+                const task = periodTasks[data.row.index];
+                if (!task) return;
+
+                if (data.column.index === 2) {
+                  const pr = task.priority || 'Medium';
+                  const bg = pr === 'High' ? PDF_COLORS.redBg : pr === 'Medium' ? PDF_COLORS.gold100 : PDF_COLORS.royal100;
+                  const fg = pr === 'High' ? PDF_COLORS.redText : pr === 'Medium' ? PDF_COLORS.amberText : PDF_COLORS.royal900;
+                  doc.setFillColor(...bg);
+                  doc.roundedRect(data.cell.x + 2, data.cell.y + 1.5, data.cell.width - 4, data.cell.height - 3, 2, 2, 'F');
+                  doc.setFont('helvetica', 'bold');
+                  doc.setFontSize(6.6);
+                  doc.setTextColor(...fg);
+                  doc.text(pr, data.cell.x + data.cell.width / 2, data.cell.y + data.cell.height / 2 + 1, { align: 'center' });
+                }
+
+                if (data.column.index === 4) {
+                  const bg = task.completed ? PDF_COLORS.royal100 : PDF_COLORS.amberBg;
+                  const fg = task.completed ? PDF_COLORS.royal900 : PDF_COLORS.amberText;
+                  doc.setFillColor(...bg);
+                  doc.roundedRect(data.cell.x + 2, data.cell.y + 1.5, data.cell.width - 4, data.cell.height - 3, 2, 2, 'F');
+                  doc.setFont('helvetica', 'bold');
+                  doc.setFontSize(6.6);
+                  doc.setTextColor(...fg);
+                  doc.text(task.completed ? 'Completed' : 'Pending', data.cell.x + data.cell.width / 2, data.cell.y + data.cell.height / 2 + 1, { align: 'center' });
+                }
+              },
+            });
+            y = doc.lastAutoTable.finalY + 8;
           }
         }
 
-        if (incHabits) {
-          if (y > pageHeight - 40) { doc.addPage(); y = 18; }
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(11);
-          doc.setTextColor(11, 61, 46);
-          doc.text('Daily Habits Performance', 14, y);
-
-          doc.autoTable({
-            startY: y + 3,
-            head: [['Habit', 'Category', 'Completed', 'Rate', 'Streak']],
-            body: habitRows.length ? habitRows : [['No habits recorded', '-', '-', '-', '-']],
-            theme: 'grid',
-            headStyles: { fillColor: [11, 61, 46], textColor: 255, fontSize: 8.5 },
-            bodyStyles: { fontSize: 8.5, textColor: [16, 36, 29] },
-            alternateRowStyles: { fillColor: [244, 247, 245] },
-            margin: { left: 14, right: 14 },
-          });
-          y = doc.lastAutoTable.finalY + 9;
-        }
-
-        if (incTasks) {
-          if (y > pageHeight - 40) { doc.addPage(); y = 18; }
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(11);
-          doc.setTextColor(11, 61, 46);
-          doc.text(periodTasks.length ? 'Tasks in Selected Period' : 'Tasks Overview (All Tasks)', 14, y);
-
-          const taskRows = tasksToReport.map(t => [
-            t.title,
-            t.category,
-            t.priority,
-            t.dueDate,
-            t.completed ? 'Completed' : 'Pending',
-          ]);
-
-          doc.autoTable({
-            startY: y + 3,
-            head: [['Task', 'Category', 'Priority', 'Due Date', 'Status']],
-            body: taskRows.length ? taskRows : [['No tasks found', '-', '-', '-', '-']],
-            theme: 'grid',
-            headStyles: { fillColor: [15, 76, 58], textColor: 255, fontSize: 8.5 },
-            bodyStyles: { fontSize: 8.5, textColor: [16, 36, 29] },
-            alternateRowStyles: { fillColor: [244, 247, 245] },
-            margin: { left: 14, right: 14 },
-          });
-          y = doc.lastAutoTable.finalY + 9;
-        }
-
+        // ---- 9. FINANCE: PLANNED VS ACTUAL CHART + BUDGET ALLOCATIONS + TRANSACTIONS ----
         if (incFinance) {
-          if (y > pageHeight - 40) { doc.addPage(); y = 18; }
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(11);
-          doc.setTextColor(11, 61, 46);
-          doc.text('Transactions in Selected Period (MAD)', 14, y);
+          // 9A. Planned vs Actual High-Res Bar Chart Card
+          const cats = finData.sharedPlan.categories || [];
+          if (cats.length > 0 && incCharts) {
+            ensureSpace(78);
+            drawPdfSectionHeader(
+              doc,
+              marginX,
+              y,
+              contentW,
+              'Finance Plan: Planned vs. Actual',
+              finData.isProrated
+                ? `Planned limits prorated across ${totalDays} days (${startISO} to ${endISO})`
+                : `Monthly budget comparison for ${finData.monthKeys.map(formatMonthLabel).join(', ')}`,
+              `Net: ${formatMoney(finData.netBalance)}`
+            );
+            y += 11;
 
-          const txRows = periodTransactions
-            .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-            .map(tx => [
-              tx.date,
-              tx.desc,
-              tx.type === 'income' ? 'Income' : (categoryNamesById[tx.categoryId] || 'Uncategorized'),
-              tx.type === 'income' ? `+${formatMoney(tx.amount)}` : `-${formatMoney(tx.amount)}`,
-            ]);
+            doc.setFillColor(...PDF_COLORS.white);
+            doc.setDrawColor(...PDF_COLORS.border);
+            doc.setLineWidth(0.25);
+            const barCardH = 58;
+            doc.roundedRect(marginX, y, contentW, barCardH, 3, 3, 'FD');
+
+            const barImgW = contentW - 8;
+            const barImgH = barCardH - 7;
+            const barImg = await renderOffscreenChartImage(() => ({
+              type: 'bar',
+              data: {
+                labels: cats.map(c => sanitizePdfText(c.name, 'Category')),
+                datasets: [
+                  {
+                    label: finData.isProrated ? 'Prorated Budget (MAD)' : 'Planned Budget (MAD)',
+                    data: cats.map(c => finData.plannedByCat[c.id] || 0),
+                    backgroundColor: '#C5D6CC',
+                    borderRadius: 5,
+                    barPercentage: 0.78,
+                    categoryPercentage: 0.7,
+                  },
+                  {
+                    label: 'Actual Spent (MAD)',
+                    data: cats.map(c => finData.spentByCat[c.id] || 0),
+                    backgroundColor: cats.map((c, idx) =>
+                      normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length])
+                    ),
+                    borderRadius: 5,
+                    barPercentage: 0.78,
+                    categoryPercentage: 0.7,
+                  },
+                ],
+              },
+              options: {
+                layout: { padding: { top: 8, right: 8, bottom: 2, left: 4 } },
+                plugins: {
+                  legend: {
+                    position: 'bottom',
+                    labels: {
+                      boxWidth: 10,
+                      padding: 12,
+                      color: '#10241D',
+                      font: { family: "'Plus Jakarta Sans', sans-serif", size: 9.5, weight: '600' },
+                      generateLabels: (chart) => {
+                        const defs = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                        if (defs[1]) defs[1].fillStyle = '#0F4C3A';
+                        return defs;
+                      },
+                    },
+                  },
+                },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    ticks: {
+                      color: '#466156',
+                      font: { family: "'Plus Jakarta Sans', sans-serif", size: 9, weight: '600' },
+                    },
+                    grid: { color: '#E0EAE4' },
+                    border: { display: false },
+                  },
+                  x: {
+                    ticks: {
+                      color: '#466156',
+                      font: { family: "'Plus Jakarta Sans', sans-serif", size: 8.5, weight: '600' },
+                      maxRotation: cats.length > 6 ? 20 : 0,
+                    },
+                    grid: { display: false },
+                    border: { color: '#E0EAE4' },
+                  },
+                },
+              },
+            }), barImgW, barImgH);
+
+            if (barImg) {
+              doc.addImage(barImg, 'PNG', marginX + 4, y + 3.5, barImgW, barImgH, undefined, 'FAST');
+            }
+            y += barCardH + 7;
+          }
+
+          // 9B. Budget Allocations Table (with exact category color dots + inline usage bars)
+          if (cats.length > 0) {
+            ensureSpace(32);
+            drawPdfSectionHeader(
+              doc,
+              marginX,
+              y,
+              contentW,
+              'Budget Allocations',
+              finData.isProrated ? 'Prorated category limits vs. period actuals' : 'Monthly category limits vs. period actuals',
+              `${formatMoney(finData.totalSpent)} / ${formatMoney(finData.totalBudgeted)}`
+            );
+            y += 11;
+
+            const allocRows = cats.map((c, idx) => {
+              const planned = finData.plannedByCat[c.id] || 0;
+              const actual = finData.spentByCat[c.id] || 0;
+              const rem = planned - actual;
+              const pct = planned > 0 ? Math.round((actual / planned) * 100) : 0;
+              const color = normalizeHexColor(c.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]);
+              return { name: sanitizePdfText(c.name, 'Category'), planned, actual, rem, pct, color };
+            });
+
+            doc.autoTable({
+              startY: y,
+              head: [['CATEGORY', 'PLANNED', 'ACTUAL', 'REMAINING', 'USAGE']],
+              body: allocRows.map(r => [
+                `   ${r.name}`,
+                formatMoney(r.planned),
+                formatMoney(r.actual),
+                formatMoney(r.rem),
+                '',
+              ]),
+              theme: 'plain',
+              styles: {
+                font: 'helvetica',
+                fontSize: 7.7,
+                textColor: PDF_COLORS.ink900,
+                cellPadding: { top: 2.8, bottom: 2.8, left: 3.5, right: 3.5 },
+                lineColor: PDF_COLORS.border,
+                lineWidth: 0.2,
+                valign: 'middle',
+              },
+              headStyles: {
+                fillColor: PDF_COLORS.royal900,
+                textColor: PDF_COLORS.white,
+                fontSize: 7,
+                fontStyle: 'bold',
+                cellPadding: { top: 3, bottom: 3, left: 3.5, right: 3.5 },
+              },
+              alternateRowStyles: { fillColor: PDF_COLORS.royal50 },
+              bodyStyles: { fillColor: PDF_COLORS.white },
+              columnStyles: {
+                0: { cellWidth: 56, fontStyle: 'bold' },
+                1: { cellWidth: 28, halign: 'right' },
+                2: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+                3: { cellWidth: 28, halign: 'right' },
+                4: { cellWidth: 42 },
+              },
+              margin: { top: 18, left: marginX, right: marginX, bottom: 16 },
+              willDrawPage: autoTablePageHook,
+              didDrawCell(data) {
+                if (data.section !== 'body') return;
+                const row = allocRows[data.row.index];
+                if (!row) return;
+                if (data.column.index === 0) {
+                  doc.setFillColor(...hexToRgb(row.color));
+                  doc.circle(data.cell.x + 3.2, data.cell.y + data.cell.height / 2, 1.35, 'F');
+                }
+                if (data.column.index === 3 && row.rem < 0) {
+                  doc.setFillColor(...PDF_COLORS.redBg);
+                  doc.rect(data.cell.x + 0.2, data.cell.y + 0.2, data.cell.width - 0.4, data.cell.height - 0.4, 'F');
+                  doc.setFont('helvetica', 'bold');
+                  doc.setFontSize(7.5);
+                  doc.setTextColor(...PDF_COLORS.redText);
+                  doc.text(formatMoney(row.rem), data.cell.x + data.cell.width - 3.5, data.cell.y + data.cell.height / 2 + 1, { align: 'right' });
+                }
+                if (data.column.index === 4) {
+                  const fillRgb = row.pct > 100 ? PDF_COLORS.redBar : row.pct >= 80 ? PDF_COLORS.gold500 : hexToRgb(row.color);
+                  const bw = data.cell.width - 18;
+                  drawPdfInlineBar(doc, data.cell.x + 2.5, data.cell.y + data.cell.height / 2 - 1.1, bw, 2.2, row.pct, fillRgb);
+                  doc.setFont('helvetica', 'bold');
+                  doc.setFontSize(7);
+                  doc.setTextColor(...(row.pct > 100 ? PDF_COLORS.redText : row.pct >= 80 ? PDF_COLORS.amberText : PDF_COLORS.ink900));
+                  doc.text(`${row.pct}%`, data.cell.x + data.cell.width - 2.5, data.cell.y + data.cell.height / 2 + 1.0, { align: 'right' });
+                }
+              },
+            });
+            y = doc.lastAutoTable.finalY + 8;
+          }
+
+          // 9C. Period Transactions Log Table
+          ensureSpace(32);
+          drawPdfSectionHeader(
+            doc,
+            marginX,
+            y,
+            contentW,
+            'Period Transactions Log (MAD)',
+            `All logged income and expenses between ${startISO} and ${endISO}`,
+            `${finData.transactions.length} entries`
+          );
+          y += 11;
+
+          const txRows = finData.transactions.map(tx => {
+            const isIncome = tx.type === 'income';
+            const cat = !isIncome && tx.categoryId ? finData.catMap[tx.categoryId] : null;
+            return {
+              date: tx.date,
+              desc: sanitizePdfText(tx.desc, 'Transaction'),
+              catName: isIncome ? 'Income' : sanitizePdfText(cat ? cat.name : 'Uncategorized'),
+              catColor: isIncome ? '#16694E' : (cat ? cat.color : '#7D968B'),
+              isIncome,
+              amountStr: `${isIncome ? '+' : '-'}${formatMoney(tx.amount)}`,
+            };
+          });
+
+          const txBody = txRows.length
+            ? txRows.map(r => [r.date, r.desc, `   ${r.catName}`, r.amountStr])
+            : [['-', 'No transactions recorded in this period', '-', '-']];
 
           doc.autoTable({
-            startY: y + 3,
-            head: [['Date', 'Description', 'Category', 'Amount']],
-            body: txRows.length ? txRows : [['-', 'No transactions recorded in this period', '-', '-']],
-            theme: 'grid',
-            headStyles: { fillColor: [11, 61, 46], textColor: 255, fontSize: 8.5 },
-            bodyStyles: { fontSize: 8.5, textColor: [16, 36, 29] },
-            alternateRowStyles: { fillColor: [244, 247, 245] },
-            margin: { left: 14, right: 14 },
+            startY: y,
+            head: [['DATE', 'DESCRIPTION', 'CATEGORY', 'AMOUNT']],
+            body: txBody,
+            foot: txRows.length
+              ? [[
+                  'SUMMARY',
+                  `Income: +${formatMoney(finData.totalIncome)}   |   Expenses: -${formatMoney(finData.totalSpent)}`,
+                  'Net Balance',
+                  `${finData.netBalance >= 0 ? '+' : ''}${formatMoney(finData.netBalance)}`,
+                ]]
+              : undefined,
+            theme: 'plain',
+            styles: {
+              font: 'helvetica',
+              fontSize: 7.6,
+              textColor: PDF_COLORS.ink900,
+              cellPadding: { top: 2.6, bottom: 2.6, left: 3.5, right: 3.5 },
+              lineColor: PDF_COLORS.border,
+              lineWidth: 0.2,
+              valign: 'middle',
+            },
+            headStyles: {
+              fillColor: PDF_COLORS.royal900,
+              textColor: PDF_COLORS.white,
+              fontSize: 7,
+              fontStyle: 'bold',
+              cellPadding: { top: 3, bottom: 3, left: 3.5, right: 3.5 },
+            },
+            footStyles: {
+              fillColor: PDF_COLORS.royal100,
+              textColor: PDF_COLORS.royal900,
+              fontSize: 7.4,
+              fontStyle: 'bold',
+              cellPadding: { top: 3, bottom: 3, left: 3.5, right: 3.5 },
+            },
+            alternateRowStyles: { fillColor: PDF_COLORS.royal50 },
+            bodyStyles: { fillColor: PDF_COLORS.white },
+            columnStyles: {
+              0: { cellWidth: 23, textColor: PDF_COLORS.ink600, fontSize: 7.1 },
+              1: { cellWidth: 74, fontStyle: 'bold' },
+              2: { cellWidth: 50 },
+              3: { cellWidth: 35, halign: 'right', fontStyle: 'bold' },
+            },
+            margin: { top: 18, left: marginX, right: marginX, bottom: 16 },
+            willDrawPage: autoTablePageHook,
+            didDrawCell(data) {
+              if (data.section !== 'body') return;
+              const r = txRows[data.row.index];
+              if (!r) return;
+              if (data.column.index === 2) {
+                doc.setFillColor(...hexToRgb(r.catColor));
+                doc.circle(data.cell.x + 3.2, data.cell.y + data.cell.height / 2, 1.2, 'F');
+              }
+              if (data.column.index === 3 && r.isIncome) {
+                doc.setTextColor(21, 128, 61);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(7.6);
+                doc.rect(data.cell.x + 0.3, data.cell.y + 0.3, data.cell.width - 0.6, data.cell.height - 0.6, 'F');
+                doc.setFillColor(...(data.row.index % 2 === 1 ? PDF_COLORS.royal50 : PDF_COLORS.white));
+                doc.rect(data.cell.x + 0.2, data.cell.y + 0.2, data.cell.width - 0.4, data.cell.height - 0.4, 'F');
+                doc.setTextColor(21, 128, 61);
+                doc.text(r.amountStr, data.cell.x + data.cell.width - 3.5, data.cell.y + data.cell.height / 2 + 1, { align: 'right' });
+              }
+            },
           });
         }
 
+        // ---- 10. CONSISTENT FOOTER ACROSS ALL PAGES ----
         const totalPages = doc.internal.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
           doc.setPage(i);
-          doc.setFontSize(8);
-          doc.setTextColor(125, 150, 139);
-          doc.text(`Verdant Royal Life OS  •  Page ${i} of ${totalPages}`, pageWidth / 2, pageHeight - 8, { align: 'center' });
+          doc.setDrawColor(...PDF_COLORS.border);
+          doc.setLineWidth(0.2);
+          doc.line(marginX, pageHeight - 11.5, pageWidth - marginX, pageHeight - 11.5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.2);
+          doc.setTextColor(...PDF_COLORS.ink400);
+          doc.text('Verdant  —  Royal Life OS  |  MAD Personal Dashboard Report', marginX, pageHeight - 7);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(...PDF_COLORS.ink600);
+          doc.text(`Page ${i} of ${totalPages}`, pageWidth - marginX, pageHeight - 7, { align: 'right' });
         }
 
-        doc.save(`verdant-dashboard-${startISO}_to_${endISO}.pdf`);
+        doc.save(`verdant-report-${startISO}_to_${endISO}.pdf`);
         closeModal('modal-export-pdf');
-        showToast('Dashboard PDF report downloaded!');
+        showToast('Period PDF report downloaded!');
       } catch (err) {
         console.error('PDF export failed:', err);
         showToast('Failed to generate PDF report.', 'error');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = prevBtnHtml;
+        }
       }
     }
 
@@ -3974,7 +5283,6 @@
         });
       }
 
-      // Close open modals on Escape key
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           [
@@ -3993,7 +5301,6 @@
 
       switchView(state.currentView || 'dashboard');
 
-      // Auto-connect Cloud Sync if already configured
       const savedCloud = loadCloudSettings();
       if (savedCloud) {
         connectCloudSync(savedCloud, false);
