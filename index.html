@@ -425,9 +425,14 @@
                 <!-- Range Selector -->
                 <select id="dash-habit-range" onchange="setDashHabitRange(this.value)"
                         class="px-3 py-1.5 rounded-xl bg-royal-50 border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-royal-600">
-                  <option value="week">Week (7 Days)</option>
-                  <option value="14d">14 Days</option>
-                  <option value="month">Full Month</option>
+                  <option value="7">Week (7 Days)</option>
+                  <option value="14">2 Weeks (14 Days)</option>
+                  <option value="30">Month (30 Days)</option>
+                  <option value="calendar_month">Full Month (Calendar)</option>
+                  <option value="90">Quarter (90 Days)</option>
+                  <option value="180">6 Months (180 Days)</option>
+                  <option value="365">Year (365 Days)</option>
+                  <option value="ytd">Year to Date (YTD)</option>
                 </select>
 
                 <!-- Habit Filter -->
@@ -691,7 +696,7 @@
            VIEW 4: MONTHLY FINANCE PLANNER & TRACKER
       ============================================================ -->
       <section id="view-finance" class="view-section hidden space-y-6">
-        <!-- Month Selector & Actions Bar -->
+        <!-- 1. Top Full-Width Planning Month Bar -->
         <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3">
             <button type="button" onclick="openPlanningMonthPicker()"
@@ -705,90 +710,196 @@
               <input type="month" id="finance-month-picker" onchange="onMonthChange(this.value)"
                      class="mt-0.5 text-sm font-bold text-ink-900 bg-transparent focus:outline-none cursor-pointer" />
             </div>
+            <div class="flex items-center gap-1 ml-1">
+              <button type="button" onclick="shiftPlanningMonth(-1)"
+                      class="w-8 h-8 rounded-lg bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                      title="Previous month" aria-label="Previous month">
+                <i class="fa-solid fa-chevron-left text-[10px]"></i>
+              </button>
+              <button type="button" onclick="shiftPlanningMonth(1)"
+                      class="w-8 h-8 rounded-lg bg-royal-50 hover:bg-royal-100 text-royal-900 border border-borderSoft inline-flex items-center justify-center transition-colors"
+                      title="Next month" aria-label="Next month">
+                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+              </button>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
-            <button onclick="openCategoryModal()"
+            <button onclick="openIncomeModal()"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all">
-              <i class="fa-solid fa-folder-plus text-royal-700"></i>
-              <span>Add Category</span>
+              <i class="fa-solid fa-pen-to-square text-royal-700"></i>
+              <span>Set Income</span>
             </button>
             <button onclick="openTransactionModal()"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-royal-800 hover:bg-royal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
-              <i class="fa-solid fa-plus"></i>
-              <span>Log Transaction</span>
+              <i class="fa-solid fa-plus text-gold-400"></i>
+              <span>Transaction</span>
             </button>
           </div>
         </div>
 
-        <!-- Financial KPI Bar -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <!-- Total Income (Editable) -->
-          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Monthly Income</span>
-              <button onclick="openIncomeModal()" class="text-xs font-semibold text-royal-700 hover:text-royal-900" title="Edit Planned Income">
-                <i class="fa-solid fa-pen-to-square"></i> Edit
-              </button>
+        <!-- 2. Middle 2-Column Split: 2x3 KPI Grid (Left) + Full-Height Planned vs Actual Chart (Right) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+          <!-- Left Half: Balanced 2 x 3 KPI Cards -->
+          <div class="xl:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4 h-full">
+            <!-- Row 1, Left: Monthly Income -->
+            <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Monthly Income</span>
+                <button onclick="openIncomeModal()" class="text-xs font-semibold text-royal-700 hover:text-royal-900" title="Edit Planned Income">
+                  <i class="fa-solid fa-pen-to-square"></i> Edit
+                </button>
+              </div>
+              <div class="mt-3">
+                <div id="fin-kpi-income" class="text-2xl font-extrabold text-ink-900">0 MAD</div>
+                <p id="fin-kpi-income-sub" class="text-xs text-ink-600 mt-1">Shared base + extra</p>
+              </div>
             </div>
-            <div id="fin-kpi-income" class="text-2xl font-extrabold text-ink-900 mt-3">0 MAD</div>
-            <p id="fin-kpi-income-sub" class="text-xs text-ink-600 mt-1">Planned + logged income</p>
+
+            <!-- Row 1, Right: Total Budgeted -->
+            <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Total Budgeted</span>
+              <div class="mt-3">
+                <div id="fin-kpi-budgeted" class="text-2xl font-extrabold text-ink-900">0 MAD</div>
+                <p id="fin-kpi-unallocated" class="text-xs text-ink-600 mt-1">0% of income allocated</p>
+              </div>
+            </div>
+
+            <!-- Row 2, Left: Total Spent -->
+            <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Total Spent</span>
+              <div class="mt-3">
+                <div id="fin-kpi-spent" class="text-2xl font-extrabold text-ink-900">0 MAD</div>
+                <p id="fin-kpi-spent-pct" class="text-xs text-ink-600 mt-1">0% of budget used</p>
+              </div>
+            </div>
+
+            <!-- Row 2, Right: Remaining Balance (Signature Royal Green Card) -->
+            <div class="bg-gradient-to-br from-royal-900 to-royal-800 rounded-2xl p-5 text-white shadow-card flex flex-col justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-200/90">Remaining Balance</span>
+              <div class="mt-3">
+                <div id="fin-kpi-balance" class="text-2xl font-extrabold text-white">0 MAD</div>
+                <p id="fin-kpi-savings" class="text-xs font-semibold text-gold-400 mt-1">0% Savings Rate</p>
+              </div>
+            </div>
+
+            <!-- Row 3, Left: INCOME % (Emerald / Royal Green Accent Card) -->
+            <div class="bg-gradient-to-br from-emerald-50/90 via-white to-royal-100/50 rounded-2xl p-4 sm:p-5 border border-emerald-200/90 shadow-card hover:shadow-soft hover:border-emerald-300 transition-all flex flex-col justify-between"
+                 title="Compares this month's total income against the previous month and the monthly average of the previous year.">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.18)]"></span>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-royal-900">Income %</span>
+                </div>
+                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-royal-800 to-royal-600 text-white inline-flex items-center justify-center shrink-0 shadow-sm">
+                  <i class="fa-solid fa-arrow-trend-up text-xs"></i>
+                </span>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 bg-white/90 rounded-xl px-3 py-2 border border-emerald-100">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-ink-900 flex items-center gap-1.5">
+                      <i class="fa-regular fa-calendar text-royal-600 text-[10px] w-3 text-center shrink-0"></i>
+                      <span>vs Last Month</span>
+                    </p>
+                    <p id="fin-kpi-inc-prev-sub" class="text-[10px] text-ink-600 truncate mt-0.5 pl-[18px]">No prev data</p>
+                  </div>
+                  <span id="fin-kpi-inc-prev-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-royal-50 text-ink-400 border border-borderSoft whitespace-nowrap shrink-0">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 bg-white/90 rounded-xl px-3 py-2 border border-emerald-100">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-ink-900 flex items-center gap-1.5">
+                      <i class="fa-solid fa-calendar-check text-royal-600 text-[10px] w-3 text-center shrink-0"></i>
+                      <span id="fin-kpi-inc-yr-label">vs Last Year Avg</span>
+                    </p>
+                    <p id="fin-kpi-inc-yr-sub" class="text-[10px] text-ink-600 truncate mt-0.5 pl-[18px]">No prev year data</p>
+                  </div>
+                  <span id="fin-kpi-inc-yr-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-royal-50 text-ink-400 border border-borderSoft whitespace-nowrap shrink-0">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3, Right: EXPENSE % (Warm Gold / Amber Accent Card) -->
+            <div class="bg-gradient-to-br from-amber-50/90 via-white to-gold-100/55 rounded-2xl p-4 sm:p-5 border border-amber-200/90 shadow-card hover:shadow-soft hover:border-amber-300 transition-all flex flex-col justify-between"
+                 title="Compares this month's total expenses against the previous month and the monthly average of the previous year. Lower spending (negative %) is shown in green.">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-gold-500 shadow-[0_0_0_3px_rgba(201,162,39,0.2)]"></span>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Expense %</span>
+                </div>
+                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-gold-500 to-amber-600 text-white inline-flex items-center justify-center shrink-0 shadow-sm">
+                  <i class="fa-solid fa-chart-simple text-xs"></i>
+                </span>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 bg-white/90 rounded-xl px-3 py-2 border border-amber-100">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-ink-900 flex items-center gap-1.5">
+                      <i class="fa-regular fa-calendar text-amber-600 text-[10px] w-3 text-center shrink-0"></i>
+                      <span>vs Last Month</span>
+                    </p>
+                    <p id="fin-kpi-exp-prev-sub" class="text-[10px] text-ink-600 truncate mt-0.5 pl-[18px]">No prev data</p>
+                  </div>
+                  <span id="fin-kpi-exp-prev-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50/70 text-ink-400 border border-amber-100 whitespace-nowrap shrink-0">—</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 bg-white/90 rounded-xl px-3 py-2 border border-amber-100">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-ink-900 flex items-center gap-1.5">
+                      <i class="fa-solid fa-calendar-check text-amber-600 text-[10px] w-3 text-center shrink-0"></i>
+                      <span id="fin-kpi-exp-yr-label">vs Last Year Avg</span>
+                    </p>
+                    <p id="fin-kpi-exp-yr-sub" class="text-[10px] text-ink-600 truncate mt-0.5 pl-[18px]">No prev year data</p>
+                  </div>
+                  <span id="fin-kpi-exp-yr-badge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50/70 text-ink-400 border border-amber-100 whitespace-nowrap shrink-0">—</span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- Total Budgeted -->
-          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card">
-            <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Total Budgeted</span>
-            <div id="fin-kpi-budgeted" class="text-2xl font-extrabold text-ink-900 mt-3">0 MAD</div>
-            <p id="fin-kpi-unallocated" class="text-xs text-ink-600 mt-1">0 MAD unallocated</p>
-          </div>
-
-          <!-- Total Spent -->
-          <div class="bg-white rounded-2xl p-5 border border-borderSoft shadow-card">
-            <span class="text-xs font-semibold uppercase tracking-wider text-ink-600">Total Spent</span>
-            <div id="fin-kpi-spent" class="text-2xl font-extrabold text-ink-900 mt-3">0 MAD</div>
-            <p id="fin-kpi-spent-pct" class="text-xs text-ink-600 mt-1">0% of budget used</p>
-          </div>
-
-          <!-- Remaining Balance & Savings Rate -->
-          <div class="bg-gradient-to-br from-royal-900 to-royal-800 rounded-2xl p-5 text-white shadow-card">
-            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-200/90">Remaining Balance</span>
-            <div id="fin-kpi-balance" class="text-2xl font-extrabold text-white mt-3">0 MAD</div>
-            <p id="fin-kpi-savings" class="text-xs font-semibold text-gold-400 mt-1">0% Savings Rate</p>
-          </div>
-        </div>
-
-        <!-- Budget Plan & Chart Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <!-- Category Budgets List -->
-          <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
-            <div class="flex items-center justify-between gap-2 mb-5">
+          <!-- Right Half: Full-Height Planned vs Actual Card -->
+          <div class="xl:col-span-6 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card flex flex-col">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-ink-900">Budget Allocations</h3>
-                <p class="text-xs text-ink-600">Shared categories &amp; planned limits across all months</p>
+                <h3 class="text-base font-bold text-ink-900">Planned vs Actual</h3>
+                <p id="fin-chart-subtitle" class="text-xs text-ink-600">Shared limits vs. monthly spending</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-royal-50 text-royal-800 border border-borderSoft">
-                  <i class="fa-solid fa-repeat text-[10px]"></i>All months
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-royal-50 text-ink-600 border border-borderSoft">
+                  <span class="w-2 h-2 rounded-sm bg-[#C5D6CC]"></span>Planned
                 </span>
-                <span class="hidden sm:inline text-xs text-ink-400">Click limit to edit</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-royal-50 text-ink-900 border border-borderSoft">
+                  <span class="w-2 h-2 rounded-sm bg-royal-800"></span>Actual
+                </span>
               </div>
             </div>
-            <div id="budget-categories-list" class="space-y-4"></div>
-          </div>
-
-          <!-- Planned vs Actual Bar Chart -->
-          <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card flex flex-col">
-            <div class="mb-4">
-              <h3 class="text-base font-bold text-ink-900">Planned vs. Actual</h3>
-              <p class="text-xs text-ink-600">Visual comparison across categories</p>
-            </div>
-            <div class="relative flex-1 min-h-[280px] w-full">
+            <div class="relative flex-1 min-h-[310px] w-full">
               <canvas id="chart-budget-vs-actual"></canvas>
             </div>
           </div>
         </div>
 
-        <!-- Transactions Log -->
+        <!-- 3. Full-Width Budget Allocations Section -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-borderSoft shadow-card">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div>
+                <h3 class="text-base font-bold text-ink-900">Budget Allocations</h3>
+                <p class="text-xs text-ink-600">Shared categories &amp; planned limits across all months</p>
+              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-royal-50 text-royal-800 border border-borderSoft">
+                <i class="fa-solid fa-repeat text-[10px]"></i>All months
+              </span>
+            </div>
+            <button onclick="openCategoryModal()"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-900 text-xs sm:text-sm font-semibold border border-borderSoft transition-all shrink-0">
+              <i class="fa-solid fa-plus text-royal-700"></i>
+              <span>Add Category</span>
+            </button>
+          </div>
+          <div id="budget-categories-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- 4. Full-Width Transactions Log -->
         <div class="bg-white rounded-2xl border border-borderSoft shadow-card overflow-hidden">
           <div class="p-5 sm:p-6 border-b border-borderSoft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -796,6 +907,8 @@
               <p class="text-xs text-ink-600">All income and expenses for the selected month — edit or delete anytime</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="tx-search-input" oninput="renderFinanceView()" placeholder="Search transactions..."
+                     class="px-3 py-2 rounded-xl bg-royal-50 border border-borderSoft text-xs font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-royal-600 w-44 sm:w-52" />
               <select id="tx-filter-type" onchange="renderFinanceView()"
                       class="px-3 py-2 rounded-xl bg-royal-50 border border-borderSoft text-xs font-semibold text-ink-900 focus:outline-none">
                 <option value="all">All Types</option>
@@ -1623,6 +1736,74 @@
         }));
       }
       return state.financeByMonth[monthKey];
+    }
+
+    // Return previous month key (YYYY-MM) for any YYYY-MM string
+    function getPrevMonthKey(monthKey) {
+      const [y, m] = String(monthKey || CURRENT_MONTH).split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 2, 1);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    // Format YYYY-MM into short label (e.g., "Dec 2026")
+    function formatShortMonthLabel(monthKey) {
+      if (!monthKey || !monthKey.includes('-')) return monthKey || '';
+      const [y, m] = monthKey.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, 1);
+      return dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    }
+
+    // Safe percentage change helper (never returns NaN or Infinity)
+    function calcPctChange(current, baseline) {
+      const cur = Number(current || 0);
+      const base = Number(baseline || 0);
+      if (base === 0) {
+        if (cur === 0) return { text: '0.0%', pct: 0, isNew: false };
+        return { text: 'New', pct: null, isNew: true };
+      }
+      const pct = ((cur - base) / Math.abs(base)) * 100;
+      const rounded = Math.round(pct * 10) / 10;
+      const sign = rounded > 0 ? '+' : '';
+      return { text: `${sign}${rounded.toFixed(1)}%`, pct: rounded, isNew: false };
+    }
+
+    // Apply rich semantic pill colors + directional icons (invertColors = true for Expense %, where lower spending is green)
+    function applyComparisonBadge(el, result, invertColors = false) {
+      if (!el) return;
+      const baseCls = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0';
+      if (!result) {
+        el.textContent = '—';
+        el.className = invertColors
+          ? `${baseCls} bg-amber-50/70 text-ink-400 border border-amber-100`
+          : `${baseCls} bg-royal-50 text-ink-400 border border-borderSoft`;
+        return;
+      }
+      if (result.isNew) {
+        el.innerHTML = `<i class="fa-solid fa-bolt text-[9px]"></i><span>${escapeHTML(result.text)}</span>`;
+        el.className = invertColors
+          ? `${baseCls} bg-amber-100 text-amber-800 border border-amber-300/80`
+          : `${baseCls} bg-emerald-100 text-emerald-800 border border-emerald-300/80`;
+        return;
+      }
+      if (result.pct === 0) {
+        el.innerHTML = `<i class="fa-solid fa-minus text-[9px]"></i><span>${escapeHTML(result.text)}</span>`;
+        el.className = `${baseCls} bg-sky-50 text-sky-700 border border-sky-200/90`;
+        return;
+      }
+      const isGood = invertColors ? result.pct < 0 : result.pct > 0;
+      const arrowIcon = result.pct > 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down';
+      el.innerHTML = `<i class="fa-solid ${arrowIcon} text-[10px]"></i><span>${escapeHTML(result.text)}</span>`;
+      el.className = isGood
+        ? `${baseCls} bg-emerald-100 text-emerald-800 border border-emerald-300/80`
+        : `${baseCls} bg-rose-100 text-rose-800 border border-rose-300/80`;
+    }
+
+    // Shift selected planning month by delta (-1 prev, +1 next)
+    function shiftPlanningMonth(delta) {
+      const [y, m] = String(state.selectedMonth || CURRENT_MONTH).split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1 + delta, 1);
+      const nextKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+      onMonthChange(nextKey);
     }
 
     /* =========================================================================
@@ -2641,20 +2822,105 @@
           : 'Shared planned income (all months)';
 
       document.getElementById('fin-kpi-budgeted').textContent = formatMoney(m.totalBudgeted);
+      const allocPct = m.totalIncome > 0 ? Math.round((m.totalBudgeted / m.totalIncome) * 100) : 0;
       const unalloc = m.totalIncome - m.totalBudgeted;
       document.getElementById('fin-kpi-unallocated').textContent =
-        unalloc >= 0 ? `${formatMoney(unalloc)} unallocated` : `${formatMoney(Math.abs(unalloc))} over income`;
+        unalloc >= 0
+          ? `${allocPct}% of income allocated`
+          : `${formatMoney(Math.abs(unalloc))} over income`;
 
       document.getElementById('fin-kpi-spent').textContent = formatMoney(m.totalSpent);
       const usedPct = m.totalBudgeted > 0 ? Math.round((m.totalSpent / m.totalBudgeted) * 100) : 0;
       document.getElementById('fin-kpi-spent-pct').textContent = `${usedPct}% of budget used`;
 
-      document.getElementById('fin-kpi-balance').textContent = formatMoney(m.netBalance);
+      const balEl = document.getElementById('fin-kpi-balance');
+      balEl.textContent = formatMoney(m.netBalance);
+      balEl.className = m.netBalance < 0
+        ? 'text-2xl font-extrabold text-rose-300'
+        : 'text-2xl font-extrabold text-white';
       document.getElementById('fin-kpi-savings').textContent = `${m.savingsRate}% Savings Rate`;
+
+      // Update chart subtitle with selected month label
+      const chartSubEl = document.getElementById('fin-chart-subtitle');
+      if (chartSubEl) {
+        chartSubEl.textContent = `Shared limits vs. ${formatMonthLabel(state.selectedMonth)} spending`;
+      }
+
+      // --- NEW KPI CARDS: INCOME % & EXPENSE % (vs Last Month & vs Last Year Active Average) ---
+      const prevKey = getPrevMonthKey(state.selectedMonth);
+      const prevMonthRaw = state.financeByMonth && state.financeByMonth[prevKey];
+      const hasPrevData = Boolean(prevMonthRaw && Array.isArray(prevMonthRaw.transactions) && prevMonthRaw.transactions.length > 0);
+      const prevMetrics = hasPrevData ? computeMonthMetrics(prevKey) : null;
+
+      // Compare against the previous year's active months (e.g., viewing 2027 compares against 2026)
+      const selectedYearNum = parseInt(String(state.selectedMonth || CURRENT_MONTH).slice(0, 4), 10) || todayObj.getFullYear();
+      const prevYear = String(selectedYearNum - 1);
+      const activePrevYearKeys = Object.keys(state.financeByMonth || {}).filter(mk => {
+        if (!mk.startsWith(prevYear + '-')) return false;
+        const mf = state.financeByMonth[mk];
+        return Boolean(mf && Array.isArray(mf.transactions) && mf.transactions.length > 0);
+      });
+      const prevYearMetrics = activePrevYearKeys.map(mk => computeMonthMetrics(mk));
+      const yrCount = prevYearMetrics.length;
+      const yrAvgIncome = yrCount > 0 ? prevYearMetrics.reduce((s, x) => s + x.totalIncome, 0) / yrCount : 0;
+      const yrAvgSpent = yrCount > 0 ? prevYearMetrics.reduce((s, x) => s + x.totalSpent, 0) / yrCount : 0;
+
+      // Helper to update subtitle text and native hover tooltip together
+      const setSub = (el, text, showTooltip = false) => {
+        if (!el) return;
+        el.textContent = text;
+        el.title = showTooltip ? text : '';
+      };
+
+      // Income %
+      const incPrevSub = document.getElementById('fin-kpi-inc-prev-sub');
+      const incPrevBadge = document.getElementById('fin-kpi-inc-prev-badge');
+      if (hasPrevData && prevMetrics) {
+        setSub(incPrevSub, `${formatShortMonthLabel(prevKey)}: ${formatMoney(prevMetrics.totalIncome)}`, true);
+        applyComparisonBadge(incPrevBadge, calcPctChange(m.totalIncome, prevMetrics.totalIncome), false);
+      } else {
+        setSub(incPrevSub, 'No prev data');
+        applyComparisonBadge(incPrevBadge, null, false);
+      }
+
+      const incYrLabel = document.getElementById('fin-kpi-inc-yr-label');
+      const incYrSub = document.getElementById('fin-kpi-inc-yr-sub');
+      const incYrBadge = document.getElementById('fin-kpi-inc-yr-badge');
+      if (incYrLabel) incYrLabel.textContent = `vs ${prevYear} Avg`;
+      if (yrCount > 0) {
+        setSub(incYrSub, `${prevYear} avg (${yrCount} mo): ${formatMoney(yrAvgIncome)}`, true);
+        applyComparisonBadge(incYrBadge, calcPctChange(m.totalIncome, yrAvgIncome), false);
+      } else {
+        setSub(incYrSub, `No ${prevYear} data`);
+        applyComparisonBadge(incYrBadge, null, false);
+      }
+
+      // Expense % (inverted semantics: negative % is green!)
+      const expPrevSub = document.getElementById('fin-kpi-exp-prev-sub');
+      const expPrevBadge = document.getElementById('fin-kpi-exp-prev-badge');
+      if (hasPrevData && prevMetrics) {
+        setSub(expPrevSub, `${formatShortMonthLabel(prevKey)}: ${formatMoney(prevMetrics.totalSpent)}`, true);
+        applyComparisonBadge(expPrevBadge, calcPctChange(m.totalSpent, prevMetrics.totalSpent), true);
+      } else {
+        setSub(expPrevSub, 'No prev data');
+        applyComparisonBadge(expPrevBadge, null, true);
+      }
+
+      const expYrLabel = document.getElementById('fin-kpi-exp-yr-label');
+      const expYrSub = document.getElementById('fin-kpi-exp-yr-sub');
+      const expYrBadge = document.getElementById('fin-kpi-exp-yr-badge');
+      if (expYrLabel) expYrLabel.textContent = `vs ${prevYear} Avg`;
+      if (yrCount > 0) {
+        setSub(expYrSub, `${prevYear} avg (${yrCount} mo): ${formatMoney(yrAvgSpent)}`, true);
+        applyComparisonBadge(expYrBadge, calcPctChange(m.totalSpent, yrAvgSpent), true);
+      } else {
+        setSub(expYrSub, `No ${prevYear} data`);
+        applyComparisonBadge(expYrBadge, null, true);
+      }
 
       const catListEl = document.getElementById('budget-categories-list');
       if (!m.fin.categories.length) {
-        catListEl.innerHTML = `<p class="text-xs text-ink-600 text-center py-6">No budget categories yet. Click "Add Category" above.</p>`;
+        catListEl.innerHTML = `<p class="col-span-full text-xs text-ink-600 text-center py-6">No budget categories yet. Click "Add Category" above.</p>`;
       } else {
         catListEl.innerHTML = m.fin.categories.map((cat, idx) => {
           const catColor = normalizeHexColor(cat.color, DEFAULT_CATEGORY_COLORS[idx % DEFAULT_CATEGORY_COLORS.length]);
@@ -2708,6 +2974,8 @@
 
       const typeFilter = document.getElementById('tx-filter-type').value;
       const catFilter = txCatFilter.value;
+      const searchInput = document.getElementById('tx-search-input');
+      const searchQuery = searchInput ? searchInput.value.trim().toLowerCase() : '';
       const catMap = Object.fromEntries(m.fin.categories.map(c => [c.id, c]));
 
       const filteredTx = [...m.fin.transactions]
@@ -2715,6 +2983,13 @@
         .filter(tx => {
           if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
           if (catFilter !== 'all' && tx.categoryId !== catFilter) return false;
+          if (searchQuery) {
+            const descMatch = String(tx.desc || '').toLowerCase().includes(searchQuery);
+            const catObj = tx.categoryId ? catMap[tx.categoryId] : null;
+            const catName = tx.type === 'income' ? 'income' : (catObj ? catObj.name : '');
+            const catMatch = String(catName).toLowerCase().includes(searchQuery);
+            if (!descMatch && !catMatch) return false;
+          }
           return true;
         });
 
@@ -2840,62 +3115,71 @@
         }).join('');
       }
 
-      const dashDateLabel = document.getElementById('dash-tasks-date-label');
-      if (dashDateLabel) dashDateLabel.textContent = formatReadableDay(dashTaskDate);
+      // Dashboard Daily Tasks Quick Panel (with Day Switcher & Carry-Over)
+      const dashTasksDateLabel = document.getElementById('dash-tasks-date-label');
+      if (dashTasksDateLabel) dashTasksDateLabel.textContent = formatReadableDay(dashTaskDate);
 
-      const dashTodayBtn = document.getElementById('dash-tasks-today-btn');
-      if (dashTodayBtn) {
-        const isToday = dashTaskDate === TODAY_ISO;
-        dashTodayBtn.disabled = isToday;
-        dashTodayBtn.classList.toggle('opacity-45', isToday);
-        dashTodayBtn.classList.toggle('cursor-default', isToday);
+      const dashTasksTodayBtn = document.getElementById('dash-tasks-today-btn');
+      if (dashTasksTodayBtn) {
+        const isDashToday = dashTaskDate === TODAY_ISO;
+        dashTasksTodayBtn.disabled = isDashToday;
+        dashTasksTodayBtn.classList.toggle('opacity-45', isDashToday);
+        dashTasksTodayBtn.classList.toggle('cursor-default', isDashToday);
       }
 
-      const { dayTasks: dashDayTasks, carryOverTasks: dashCarryTasks, combined: dashCombinedTasks } =
-        getTasksForDateWithCarryOver(dashTaskDate);
-
+      const { dayTasks: dashDayTasks, carryOverTasks: dashCarryOver, combined: dashCombinedTasks } = getTasksForDateWithCarryOver(dashTaskDate);
       const dashTasksSub = document.getElementById('dash-tasks-subtitle');
       if (dashTasksSub) {
-        dashTasksSub.textContent = dashCarryTasks.length > 0
-          ? `${dashDayTasks.length} for ${formatReadableDay(dashTaskDate)} • ${dashCarryTasks.length} unfinished carry-over`
-          : `Tasks scheduled for ${formatReadableDay(dashTaskDate)}`;
+        const carrySuffix = dashCarryOver.length > 0 ? ` + ${dashCarryOver.length} carry-over` : '';
+        dashTasksSub.textContent = `${dashDayTasks.length} scheduled for ${formatReadableDay(dashTaskDate)}${carrySuffix}`;
       }
 
       const priorityRank = { High: 1, Medium: 2, Low: 3 };
-      const topTasks = [...dashCombinedTasks]
-        .sort((a, b) =>
-          Number(a.completed) - Number(b.completed) ||
-          Number(a.dueDate < dashTaskDate) - Number(b.dueDate < dashTaskDate) ||
-          (priorityRank[a.priority] || 9) - (priorityRank[b.priority] || 9)
-        );
+      const sortedDashTasks = [...dashCombinedTasks].sort((a, b) =>
+        Number(a.completed) - Number(b.completed) ||
+        Number(a.dueDate < dashTaskDate) - Number(b.dueDate < dashTaskDate) ||
+        (priorityRank[a.priority] || 9) - (priorityRank[b.priority] || 9)
+      );
 
       const dashTasksEl = document.getElementById('dash-tasks-list');
-      if (!topTasks.length) {
-        dashTasksEl.innerHTML = `<p class="text-xs text-ink-600 py-4 text-center">No tasks for ${escapeHTML(formatReadableDay(dashTaskDate))}. Enjoy your day!</p>`;
+      if (!sortedDashTasks.length) {
+        dashTasksEl.innerHTML = `<p class="text-xs text-ink-600 py-4 text-center">No tasks scheduled for ${escapeHTML(formatReadableDay(dashTaskDate))}.</p>`;
       } else {
-        dashTasksEl.innerHTML = topTasks.map(t => {
-          const isCarryOver = !t.completed && t.dueDate < dashTaskDate;
-          const isPinnedFromPast = t.completed && t.completedDate && t.completedDate !== t.dueDate;
+        dashTasksEl.innerHTML = sortedDashTasks.map(task => {
+          const isCarryOver = !task.completed && task.dueDate < dashTaskDate;
+          const isPinnedFromPast = task.completed && task.completedDate && task.completedDate !== task.dueDate;
           return `
             <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-colors ${
-              isCarryOver ? 'border-amber-200 bg-amber-50/40' : 'border-borderSoft bg-white hover:bg-royal-50/30'
+              task.completed
+                ? 'border-royal-500/20 bg-royal-50/50'
+                : isCarryOver
+                  ? 'border-amber-200 bg-gold-100/25'
+                  : 'border-borderSoft bg-white hover:bg-royal-50/30'
             }">
-              <div class="flex items-center gap-3 min-w-0">
-                <input type="checkbox" class="royal-checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask('${t.id}', '${dashTaskDate}')" />
+              <div class="flex items-start gap-3 min-w-0">
+                <input type="checkbox" class="royal-checkbox mt-0.5"
+                       ${task.completed ? 'checked' : ''}
+                       onchange="toggleTask('${task.id}', '${dashTaskDate}')" />
                 <div class="min-w-0">
-                  <span class="block text-sm font-semibold truncate ${t.completed ? 'task-done-text' : 'text-ink-900'}">${escapeHTML(t.title)}</span>
-                  ${isCarryOver
-                    ? `<span class="text-[10px] font-bold text-amber-700"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Pending since ${escapeHTML(t.dueDate)}</span>`
-                    : isPinnedFromPast
-                      ? `<span class="text-[10px] font-bold text-royal-700"><i class="fa-solid fa-thumbtack mr-1"></i>Done ${escapeHTML(formatReadableDay(t.completedDate))} (from ${escapeHTML(t.dueDate)})</span>`
-                      : ''
-                  }
+                  <p class="text-sm font-semibold truncate ${task.completed ? 'task-done-text' : 'text-ink-900'}">${escapeHTML(task.title)}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${getPriorityBadgeClass(task.priority)}">${escapeHTML(task.priority)}</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-royal-50 text-ink-600">${escapeHTML(task.category)}</span>
+                    ${isCarryOver
+                      ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">From ${escapeHTML(task.dueDate)}</span>`
+                      : isPinnedFromPast
+                        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-royal-100 text-royal-800">Done ${escapeHTML(formatReadableDay(task.completedDate))}</span>`
+                        : ''
+                    }
+                  </div>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getPriorityBadgeClass(t.priority)}">${escapeHTML(t.priority)}</span>
-                <button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Task" aria-label="Edit Task">
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button onclick="openTaskModal('${task.id}')" class="p-1.5 rounded-lg text-ink-400 hover:text-royal-800 hover:bg-royal-100 transition-colors" title="Edit Task" aria-label="Edit Task">
                   <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+                <button onclick="deleteTask('${task.id}')" class="p-1.5 rounded-lg text-ink-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete Task" aria-label="Delete Task">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
               </div>
             </div>
@@ -2908,19 +3192,18 @@
     }
 
     /* =========================================================================
-       7. CHART.JS VISUALIZATIONS
+       7. CHARTS (CHART.JS)
     ========================================================================= */
     let chartHabitTrend = null;
     let chartSpendingDoughnut = null;
     let chartBudgetVsActual = null;
-
-    let dashHabitRange = 'week';       // 'week' | '14d' | 'month'
+    let dashHabitRange = '7';          // '7' | '14' | '30' | 'calendar_month' | '90' | '180' | '365' | 'ytd'
     let dashHabitOffset = 0;           // 0 = current period, -1 = previous, +1 = next
     let dashHabitFilter = 'all';       // 'all' | habit.id
     let dashHabitChartType = 'line';   // 'line' | 'bar'
 
     function setDashHabitRange(range) {
-      dashHabitRange = range;
+      dashHabitRange = String(range || '7');
       dashHabitOffset = 0;
       renderHabitTrendChart();
     }
@@ -2946,17 +3229,42 @@
     }
 
     function getDashHabitDates() {
-      if (dashHabitRange === 'month') {
+      const range = String(dashHabitRange || '7');
+      if (range === 'calendar_month') {
         return getMonthDatesByOffset(dashHabitOffset).map(d => ({
           ...d,
           chartLabel: String(d.dayNum),
         }));
       }
-      if (dashHabitRange === '14d') {
-        const end = new Date(todayObj);
-        end.setDate(end.getDate() + dashHabitOffset * 14);
+      if (range === 'ytd') {
+        const targetYear = todayObj.getFullYear() + dashHabitOffset;
+        const start = new Date(targetYear, 0, 1);
+        const end = dashHabitOffset === 0
+          ? new Date(todayObj)
+          : new Date(targetYear, 11, 31);
         const days = [];
-        for (let i = 13; i >= 0; i--) {
+        const cursor = new Date(start);
+        while (cursor <= end) {
+          days.push({
+            dateObj: new Date(cursor),
+            iso: formatDateISO(cursor),
+            chartLabel: cursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            isToday: formatDateISO(cursor) === TODAY_ISO,
+          });
+          cursor.setDate(cursor.getDate() + 1);
+        }
+        return days;
+      }
+      if (range === '7') {
+        return getWeekDatesByOffset(dashHabitOffset).map(d => ({
+          ...d,
+          chartLabel: `${d.shortLabel} ${d.dayNum}`,
+        }));
+      }
+      if (range === '180') {
+        const end = new Date(todayObj.getFullYear(), todayObj.getMonth() + dashHabitOffset * 6, todayObj.getDate());
+        const days = [];
+        for (let i = 179; i >= 0; i--) {
           const d = new Date(end);
           d.setDate(end.getDate() - i);
           days.push({
@@ -2968,13 +3276,55 @@
         }
         return days;
       }
-      return getWeekDatesByOffset(dashHabitOffset).map(d => ({
-        ...d,
-        chartLabel: `${d.shortLabel} ${d.dayNum}`,
-      }));
+      const numDays = Math.max(7, parseInt(range, 10) || 7);
+      const end = new Date(todayObj);
+      end.setDate(end.getDate() + dashHabitOffset * numDays);
+      const days = [];
+      for (let i = numDays - 1; i >= 0; i--) {
+        const d = new Date(end);
+        d.setDate(end.getDate() - i);
+        days.push({
+          dateObj: d,
+          iso: formatDateISO(d),
+          chartLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          isToday: formatDateISO(d) === TODAY_ISO,
+        });
+      }
+      return days;
     }
 
-    function syncDashHabitControls(days, avgPct) {
+    // Aggregate daily habit percentages into Weekly or Monthly bars for long ranges (>60d)
+    function aggregateHabitSeriesForBars(days, dailyData, mode) {
+      const buckets = new Map();
+      days.forEach((d, idx) => {
+        let key;
+        let label;
+        if (mode === 'month') {
+          key = d.iso.slice(0, 7);
+          label = d.dateObj.toLocaleDateString('en-US', { month: 'short' });
+        } else {
+          const dt = new Date(d.dateObj);
+          const day = dt.getDay();
+          const diffToMon = day === 0 ? -6 : 1 - day;
+          dt.setDate(dt.getDate() + diffToMon);
+          key = formatDateISO(dt);
+          label = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }
+        if (!buckets.has(key)) buckets.set(key, { label, sum: 0, count: 0 });
+        const b = buckets.get(key);
+        b.sum += dailyData[idx] || 0;
+        b.count += 1;
+      });
+      const labels = [];
+      const data = [];
+      buckets.forEach(b => {
+        labels.push(b.label);
+        data.push(Math.round(b.sum / Math.max(1, b.count)));
+      });
+      return { labels, data };
+    }
+
+    function syncDashHabitControls(days, avgPct, aggNote = '') {
       const filterEl = document.getElementById('dash-habit-filter');
       if (filterEl) {
         if (dashHabitFilter !== 'all' && !state.habits.some(h => h.id === dashHabitFilter)) {
@@ -2986,7 +3336,7 @@
       }
 
       const rangeEl = document.getElementById('dash-habit-range');
-      if (rangeEl) rangeEl.value = dashHabitRange;
+      if (rangeEl) rangeEl.value = String(dashHabitRange);
 
       document.querySelectorAll('.dash-chart-type-btn').forEach(btn => {
         const active = btn.dataset.chartType === dashHabitChartType;
@@ -2997,8 +3347,10 @@
 
       const badgeEl = document.getElementById('dash-habit-period-badge');
       if (badgeEl && days.length) {
-        if (dashHabitRange === 'month') {
+        if (dashHabitRange === 'calendar_month') {
           badgeEl.textContent = days[0].dateObj.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        } else if (dashHabitRange === 'ytd' && dashHabitOffset !== 0) {
+          badgeEl.textContent = `${days[0].dateObj.getFullYear()} Full Year`;
         } else {
           const s = days[0].dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
           const e = days[days.length - 1].dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -3023,9 +3375,10 @@
           : 'Habit Consistency Trend';
       }
       if (subEl) {
+        const noteSuffix = aggNote ? ` ${aggNote}` : '';
         subEl.textContent = selectedHabit
-          ? `Period completion rate: ${avgPct}% (${days.length} days)`
-          : `Average completion across all habits: ${avgPct}%`;
+          ? `Period completion rate: ${avgPct}% (${days.length} days)${noteSuffix}`
+          : `Average completion across all habits: ${avgPct}%${noteSuffix}`;
       }
     }
 
@@ -3034,21 +3387,35 @@
       if (!ctx) return;
 
       const days = getDashHabitDates();
-      const labels = days.map(d => d.chartLabel);
       const selectedHabit = dashHabitFilter === 'all' ? null : state.habits.find(h => h.id === dashHabitFilter);
       const targetHabits = selectedHabit ? [selectedHabit] : state.habits;
       const total = targetHabits.length;
 
-      const data = days.map(d => {
+      const dailyData = days.map(d => {
         if (!total) return 0;
         const count = targetHabits.filter(h => (h.completedDates || []).includes(d.iso)).length;
         return Math.round((count / total) * 100);
       });
 
-      const avgPct = data.length ? Math.round(data.reduce((a, b) => a + b, 0) / data.length) : 0;
-      syncDashHabitControls(days, avgPct);
-
+      const avgPct = dailyData.length ? Math.round(dailyData.reduce((a, b) => a + b, 0) / dailyData.length) : 0;
       const isBar = dashHabitChartType === 'bar';
+
+      let labels = days.map(d => d.chartLabel);
+      let data = dailyData;
+      let aggNote = '';
+
+      if (isBar && days.length > 60) {
+        const mode = days.length >= 250 || dashHabitRange === '365' || dashHabitRange === 'ytd' ? 'month' : 'week';
+        const agg = aggregateHabitSeriesForBars(days, dailyData, mode);
+        labels = agg.labels;
+        data = agg.data;
+        aggNote = mode === 'month' ? '(Monthly avg)' : '(Weekly avg)';
+      }
+
+      syncDashHabitControls(days, avgPct, aggNote);
+
+      const pointRadius = days.length <= 14 ? 4.5 : days.length <= 31 ? 2.8 : 0;
+      const pointHoverRadius = days.length <= 14 ? 7 : 5;
 
       if (chartHabitTrend) chartHabitTrend.destroy();
       chartHabitTrend = new Chart(ctx, {
@@ -3069,9 +3436,9 @@
             cubicInterpolationMode: 'monotone',
             pointBackgroundColor: '#C9A227',
             pointBorderColor: '#FFFFFF',
-            pointBorderWidth: 2,
-            pointRadius: dashHabitRange === 'month' ? 3 : 5,
-            pointHoverRadius: dashHabitRange === 'month' ? 5 : 7,
+            pointBorderWidth: days.length <= 31 ? 2 : 0,
+            pointRadius,
+            pointHoverRadius,
             clip: false,
           }],
         },
@@ -3086,7 +3453,7 @@
             tooltip: {
               callbacks: {
                 label: (c) => {
-                  if (selectedHabit) {
+                  if (selectedHabit && !aggNote) {
                     return c.parsed.y === 100 ? ' Completed' : ' Not completed';
                   }
                   return ` ${c.parsed.y}% completed`;
@@ -3099,8 +3466,8 @@
               min: 0,
               max: 100,
               ticks: {
-                stepSize: selectedHabit ? 100 : 25,
-                callback: (v) => selectedHabit ? (v === 100 ? 'Done' : 'Missed') : v + '%',
+                stepSize: selectedHabit && !aggNote ? 100 : 25,
+                callback: (v) => selectedHabit && !aggNote ? (v === 100 ? 'Done' : 'Missed') : v + '%',
                 color: '#466156',
                 font: { size: 11 },
               },
@@ -3109,9 +3476,10 @@
             x: {
               ticks: {
                 color: '#466156',
-                font: { size: dashHabitRange === 'month' ? 10 : 11, weight: '600' },
+                font: { size: days.length > 14 ? 10 : 11, weight: '600' },
                 maxRotation: 0,
-                autoSkip: dashHabitRange === 'month',
+                autoSkip: days.length > 14,
+                maxTicksLimit: days.length > 31 ? 12 : undefined,
               },
               grid: { display: false },
             },
@@ -3220,7 +3588,13 @@
               grid: { color: '#E0EAE4' },
             },
             x: {
-              ticks: { color: '#466156', font: { size: 10 } },
+              ticks: {
+                color: '#466156',
+                font: { size: 10, weight: '600' },
+                maxRotation: 35,
+                minRotation: 25,
+                autoSkip: false,
+              },
               grid: { display: false },
             },
           },
