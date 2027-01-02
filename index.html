@@ -994,8 +994,8 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Quick Color Presets</label>
-          <div id="cat-color-swatches" class="flex flex-wrap items-center gap-2"></div>
+          <label class="block text-xs font-semibold text-ink-600 mb-1.5">Quick Color Presets <span class="font-normal text-ink-400">(24 colors)</span></label>
+          <div id="cat-color-swatches" class="grid grid-cols-6 sm:grid-cols-8 gap-2 justify-items-center py-1"></div>
         </div>
         <p class="text-[11px] text-ink-600 bg-royal-50 border border-borderSoft rounded-xl px-3 py-2">
           <i class="fa-solid fa-circle-info text-royal-700 mr-1.5"></i>Changes apply to all months automatically. Your logged transactions stay in their own months.
@@ -1288,19 +1288,21 @@
 
     const WEEK_DAYS = getCurrentWeekDays();
 
-    // Format currency values in MAD (Moroccan Dirham)
+    // Format numeric amount into Moroccan Dirham (MAD)
     function formatMoney(amount) {
       const num = Number(amount || 0);
-      const hasDecimals = Math.abs(num % 1) > 0.001;
-      return (
-        num.toLocaleString('en-US', {
-          minimumFractionDigits: hasDecimals ? 2 : 0,
-          maximumFractionDigits: 2,
-        }) + ' MAD'
-      );
+      const safeNum = Math.round(num * 100) / 100;
+      const isNegative = safeNum < 0;
+      const absVal = Math.abs(safeNum);
+      const hasDecimals = Math.abs(absVal - Math.round(absVal)) > 1e-6;
+      const formatted = absVal.toLocaleString('en-US', {
+        minimumFractionDigits: hasDecimals ? 2 : 0,
+        maximumFractionDigits: 2,
+      });
+      return `${isNegative ? '-' : ''}${formatted} MAD`;
     }
 
-    // Format YYYY-MM into readable month label (e.g., "December 2026")
+    // Format YYYY-MM into readable label (e.g., "January 2027")
     function formatMonthLabel(monthKey) {
       if (!monthKey || !monthKey.includes('-')) return monthKey || '';
       const [y, m] = monthKey.split('-').map(Number);
@@ -1308,7 +1310,7 @@
       return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     }
 
-    // Escape user-provided strings before rendering into HTML
+    // Escape text before injecting into HTML templates
     function escapeHTML(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -1318,7 +1320,7 @@
         .replace(/'/g, '&#39;');
     }
 
-    // Curated palette for budget categories (Royal Green, Gold, and clean accents)
+    // Curated palette for budget categories (original 10 kept first for fallback consistency)
     const DEFAULT_CATEGORY_COLORS = [
       '#0B3D2E',
       '#16694E',
@@ -1330,6 +1332,51 @@
       '#B45309',
       '#2563EB',
       '#7C3AED',
+      '#0891B2',
+      '#0284C7',
+      '#1E3A8A',
+      '#4F46E5',
+      '#A855F7',
+      '#C026D3',
+      '#DB2777',
+      '#E11D48',
+      '#DC2626',
+      '#EA580C',
+      '#D97706',
+      '#65A30D',
+      '#78350F',
+      '#475569',
+    ];
+
+    // Display order grouped by hue family inside the Add/Edit Category color picker modal
+    const CATEGORY_COLOR_SWATCHES = [
+      // Greens & Teals
+      { hex: '#0B3D2E', label: 'Royal Green' },
+      { hex: '#16694E', label: 'Forest Green' },
+      { hex: '#1F8A65', label: 'Emerald' },
+      { hex: '#27A378', label: 'Jade' },
+      { hex: '#56B895', label: 'Mint' },
+      { hex: '#65A30D', label: 'Olive Lime' },
+      { hex: '#0F766E', label: 'Deep Teal' },
+      { hex: '#0891B2', label: 'Ocean Cyan' },
+      // Blues & Purples
+      { hex: '#0284C7', label: 'Cerulean Blue' },
+      { hex: '#2563EB', label: 'Royal Blue' },
+      { hex: '#1E3A8A', label: 'Midnight Navy' },
+      { hex: '#4F46E5', label: 'Indigo' },
+      { hex: '#7C3AED', label: 'Violet' },
+      { hex: '#A855F7', label: 'Amethyst' },
+      { hex: '#C026D3', label: 'Fuchsia' },
+      { hex: '#DB2777', label: 'Berry Pink' },
+      // Warm Tones, Golds & Neutrals
+      { hex: '#E11D48', label: 'Rose' },
+      { hex: '#DC2626', label: 'Crimson' },
+      { hex: '#EA580C', label: 'Burnt Orange' },
+      { hex: '#D97706', label: 'Amber' },
+      { hex: '#C9A227', label: 'Royal Gold' },
+      { hex: '#B45309', label: 'Copper' },
+      { hex: '#78350F', label: 'Espresso Brown' },
+      { hex: '#475569', label: 'Slate Gray' },
     ];
 
     // Normalize any hex string to #RRGGBB so <input type="color"> never falls back to black
@@ -2356,16 +2403,19 @@
       const wrap = document.getElementById('cat-color-swatches');
       if (!wrap) return;
       const current = normalizeHexColor(activeHex, '#16694E').toLowerCase();
-      wrap.innerHTML = DEFAULT_CATEGORY_COLORS.map(hex => {
+      wrap.innerHTML = CATEGORY_COLOR_SWATCHES.map(({ hex, label }) => {
         const selected = hex.toLowerCase() === current;
         return `
           <button type="button" onclick="selectCategoryColor('${hex}')"
-                  class="w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${
-                    selected ? 'border-ink-900 ring-2 ring-royal-500/40 scale-110' : 'border-white shadow-sm'
+                  class="w-7 h-7 rounded-full border-2 inline-flex items-center justify-center transition-all hover:scale-110 ${
+                    selected ? 'border-white ring-2 ring-royal-800 scale-110 shadow-sm' : 'border-white shadow-sm'
                   }"
                   style="background-color: ${hex}"
-                  title="${hex}"
-                  aria-label="Choose color ${hex}"></button>
+                  title="${escapeHTML(label)} (${hex})"
+                  aria-label="Choose ${escapeHTML(label)} (${hex})"
+                  aria-pressed="${selected}">
+            ${selected ? '<i class="fa-solid fa-check text-[10px] text-white" style="text-shadow: 0 1px 2px rgba(0,0,0,0.6);"></i>' : ''}
+          </button>
         `;
       }).join('');
     }
